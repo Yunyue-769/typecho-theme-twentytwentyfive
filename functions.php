@@ -151,6 +151,64 @@ if (!function_exists('themeConfig')) {
             _t('可选，直接注入到页面 &lt;head&gt; 中的自定义样式代码，无需包含 &lt;style&gt; 标签。')
         );
         $form->addInput($customCss);
+
+        $gravatarMirror = new \Typecho\Widget\Helper\Form\Element\Select(
+            'gravatarMirror',
+            [
+                'default'  => _t('系统默认（不改写头像地址）'),
+                'cravatar' => _t('Cravatar 国内镜像 (cravatar.cn)'),
+                'weavatar' => _t('WeAvatar 镜像 (weavatar.com)'),
+                'geekzu'   => _t('极客族镜像 (sdn.geekzu.org)'),
+                'loli'     => _t('Loli 镜像 (gravatar.loli.net)'),
+                'custom'   => _t('自定义头像镜像前缀'),
+            ],
+            'default',
+            _t('Gravatar 头像镜像源'),
+            _t('国内站点建议选择 Cravatar 或 WeAvatar 加速评论头像加载；若已安装第三方头像插件可保持“系统默认”。')
+        );
+        $form->addInput($gravatarMirror);
+
+        $gravatarCustomUrl = new \Typecho\Widget\Helper\Form\Element\Text(
+            'gravatarCustomUrl',
+            null,
+            '',
+            _t('自定义 Gravatar 镜像前缀'),
+            _t('仅当上方选择“自定义头像镜像前缀”时生效，例如：https://cravatar.cn/avatar/')
+        );
+        $form->addInput($gravatarCustomUrl->addRule('url', _t('请填写一个合法的 URL 地址')));
+
+        $enableSeoMeta = new \Typecho\Widget\Helper\Form\Element\Radio(
+            'enableSeoMeta',
+            [
+                '1' => _t('开启（输出 Open Graph、Twitter Card 与 JSON-LD 结构化数据）'),
+                '0' => _t('关闭'),
+            ],
+            '1',
+            _t('SEO 与社交分享卡片'),
+            _t('开启后会在文章、页面与首页自动输出适配微信、X、Telegram 等社交平台的图文预览 Meta 标签与 JSON-LD。')
+        );
+        $form->addInput($enableSeoMeta);
+
+        $defaultOgImage = new \Typecho\Widget\Helper\Form\Element\Text(
+            'defaultOgImage',
+            null,
+            '',
+            _t('默认社交分享封面图 (og:image)'),
+            _t('可选，当首页或无封面文章被分享时使用的兜底图片 URL；留空则尝试回退至站点 LOGO。')
+        );
+        $form->addInput($defaultOgImage->addRule('url', _t('请填写一个合法的 URL 地址')));
+
+        $enableAjaxComments = new \Typecho\Widget\Helper\Form\Element\Radio(
+            'enableAjaxComments',
+            [
+                '1' => _t('开启（AJAX 无刷新提交评论）'),
+                '0' => _t('关闭（使用传统整页提交，仍保留防连点与 @回复提示）'),
+            ],
+            '1',
+            _t('评论 AJAX 无刷新提交'),
+            _t('开启后提交评论无需刷新整页，自动保留 Typecho 反垃圾校验与错误提示。')
+        );
+        $form->addInput($enableAjaxComments);
     }
 }
 
@@ -171,6 +229,15 @@ if (!function_exists('themeFields')) {
             _t('输入封面图片 URL（http://、https:// 或 / 开头）。留空将按主题设置自动提取首图；填写 none 可强制隐藏本文封面。')
         );
         $layout->addItem($cover);
+
+        $links = new \Typecho\Widget\Helper\Form\Element\Textarea(
+            'links',
+            null,
+            null,
+            _t('友情链接列表（仅“友情链接”模板生效）'),
+            _t('每行一条，格式：名称|链接|简介|头像URL（简介与头像可省略，例如：Typecho|https://typecho.org|轻量开源博客引擎）')
+        );
+        $layout->addItem($links);
     }
 }
 
@@ -430,6 +497,355 @@ if (!function_exists('tt5_render_custom_css')) {
     }
 }
 
+if (!function_exists('tt5_get_gravatar_prefix')) {
+    /**
+     * Resolve configured Gravatar mirror base URL (or empty string for system default).
+     *
+     * @param object $options
+     * @return string
+     */
+    function tt5_get_gravatar_prefix($options): string
+    {
+        $mirror = isset($options->gravatarMirror) ? (string)$options->gravatarMirror : 'default';
+        $map = [
+            'cravatar' => 'https://cravatar.cn/avatar/',
+            'weavatar' => 'https://weavatar.com/avatar/',
+            'geekzu'   => 'https://sdn.geekzu.org/avatar/',
+            'loli'     => 'https://gravatar.loli.net/avatar/',
+        ];
+
+        if (isset($map[$mirror])) {
+            return $map[$mirror];
+        }
+
+        if ($mirror === 'custom') {
+            $custom = tt5_safe_url($options->gravatarCustomUrl ?? '');
+            if ($custom !== '' && preg_match('#^https?://#i', $custom)) {
+                return rtrim($custom, '/') . '/';
+            }
+        }
+
+        return '';
+    }
+}
+
+if (!function_exists('tt5_render_comment_avatar')) {
+    /**
+     * Render comment author avatar using the configured Gravatar mirror or Typecho default.
+     *
+     * @param \Widget\Comments\Archive $comments
+     * @param \Typecho\Config $options
+     * @return void
+     */
+    function tt5_render_comment_avatar($comments, $options): void
+    {
+        $size = (int)($options->avatarSize ?? 50);
+        $defaultAvatar = $options->defaultAvatar ?? null;
+        $highRes = (bool)($options->avatarHighRes ?? true);
+        $prefix = tt5_get_gravatar_prefix($comments->options);
+
+        if ($prefix === '') {
+            $comments->gravatar($size, $defaultAvatar, $highRes);
+            return;
+        }
+
+        if (empty($comments->options->commentsAvatar) || 'comment' !== $comments->type) {
+            return;
+        }
+
+        $mail = trim((string)$comments->mail);
+        $hash = $mail !== '' ? md5(strtolower($mail)) : '';
+        $rating = isset($comments->options->commentsAvatarRating) ? (string)$comments->options->commentsAvatarRating : '';
+
+        $buildUrl = static function (int $s) use ($prefix, $hash, $rating, $defaultAvatar): string {
+            $params = ['s' => $s];
+            if ($rating !== '') {
+                $params['r'] = $rating;
+            }
+            if ($defaultAvatar !== null && $defaultAvatar !== '') {
+                $params['d'] = (string)$defaultAvatar;
+            }
+            return $prefix . $hash . '?' . http_build_query($params);
+        };
+
+        $src = $buildUrl($size);
+        $srcset = '';
+        if ($highRes) {
+            $srcset = ' srcset="' . tt5_escape($buildUrl($size * 2)) . ' 2x, ' . tt5_escape($buildUrl($size * 3)) . ' 3x"';
+        }
+
+        echo '<img class="avatar" src="' . tt5_escape($src) . '"' . $srcset
+            . ' alt="' . tt5_escape((string)$comments->author) . '" width="' . $size . '" height="' . $size
+            . '" loading="lazy">';
+    }
+}
+
+if (!function_exists('tt5_clean_text')) {
+    /**
+     * Strip HTML tags, collapse whitespace, and truncate text for meta descriptions.
+     *
+     * @param string|null $text
+     * @param int $limit
+     * @return string
+     */
+    function tt5_clean_text(?string $text, int $limit = 160): string
+    {
+        $clean = trim((string)preg_replace('/\s+/u', ' ', strip_tags((string)$text)));
+        if ($clean === '') {
+            return '';
+        }
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            if (mb_strlen($clean, 'UTF-8') > $limit) {
+                return rtrim(mb_substr($clean, 0, $limit, 'UTF-8')) . '...';
+            }
+            return $clean;
+        }
+        if (strlen($clean) > $limit) {
+            return rtrim(substr($clean, 0, $limit)) . '...';
+        }
+        return $clean;
+    }
+}
+
+if (!function_exists('tt5_render_seo_meta')) {
+    /**
+     * Output Open Graph, Twitter Card, fallback canonical, and JSON-LD metadata.
+     *
+     * @param \Widget\Archive $archive
+     * @return void
+     */
+    function tt5_render_seo_meta($archive): void
+    {
+        $options = $archive->options;
+        $siteTitle = (string)$options->title;
+        $siteDesc = tt5_clean_text((string)$options->description, 160);
+        $isSingle = $archive->is('single');
+        $isPost = $archive->is('post');
+        $isIndex = $archive->is('index');
+
+        $title = $isSingle
+            ? (string)$archive->title
+            : (trim((string)$archive->archiveTitle) !== '' ? (string)$archive->archiveTitle . ' - ' . $siteTitle : $siteTitle);
+
+        if ($isSingle && empty($archive->hidden)) {
+            $desc = tt5_clean_text((string)$archive->excerpt, 160);
+            if ($desc === '') {
+                $desc = $siteDesc;
+            }
+        } elseif (($archive->is('category') || $archive->is('tag')) && trim((string)$archive->getDescription()) !== '') {
+            $desc = tt5_clean_text((string)$archive->getDescription(), 160);
+        } else {
+            $desc = $siteDesc;
+        }
+
+        if ($isSingle) {
+            $url = (string)$archive->permalink;
+        } elseif ($isIndex) {
+            $url = (string)$options->siteUrl;
+        } else {
+            $url = !empty($archive->archiveUrl) ? (string)$archive->archiveUrl : (string)$options->siteUrl;
+        }
+
+        $image = '';
+        if ($isSingle) {
+            $image = tt5_get_cover($archive, $options);
+        }
+        if ($image === '') {
+            $image = tt5_safe_url($options->defaultOgImage ?? '');
+        }
+        if ($image === '') {
+            $image = tt5_safe_url($options->logoUrl ?? '');
+        }
+        if ($image !== '' && strpos($image, '/') === 0) {
+            $image = rtrim((string)$options->siteUrl, '/') . $image;
+        }
+
+        $ogType = $isPost ? 'article' : 'website';
+        $cardType = $image !== '' ? 'summary_large_image' : 'summary';
+
+        // Typecho outputs <link rel="canonical"> automatically only for single && !index
+        if (!($isSingle && !$isIndex) && $url !== '') {
+            echo '<link rel="canonical" href="' . tt5_escape($url) . '">' . "\n";
+        }
+
+        echo '<meta property="og:type" content="' . tt5_escape($ogType) . '">' . "\n";
+        echo '<meta property="og:locale" content="zh_CN">' . "\n";
+        echo '<meta property="og:site_name" content="' . tt5_escape($siteTitle) . '">' . "\n";
+        echo '<meta property="og:title" content="' . tt5_escape($title) . '">' . "\n";
+        if ($desc !== '') {
+            echo '<meta property="og:description" content="' . tt5_escape($desc) . '">' . "\n";
+        }
+        if ($url !== '') {
+            echo '<meta property="og:url" content="' . tt5_escape($url) . '">' . "\n";
+        }
+        if ($image !== '') {
+            echo '<meta property="og:image" content="' . tt5_escape($image) . '">' . "\n";
+        }
+
+        if ($isPost) {
+            echo '<meta property="article:published_time" content="' . date('c', (int)$archive->created) . '">' . "\n";
+            if (!empty($archive->modified)) {
+                echo '<meta property="article:modified_time" content="' . date('c', (int)$archive->modified) . '">' . "\n";
+            }
+            if (isset($archive->author->screenName)) {
+                echo '<meta property="article:author" content="' . tt5_escape((string)$archive->author->screenName) . '">' . "\n";
+            }
+        }
+
+        echo '<meta name="twitter:card" content="' . tt5_escape($cardType) . '">' . "\n";
+        echo '<meta name="twitter:title" content="' . tt5_escape($title) . '">' . "\n";
+        if ($desc !== '') {
+            echo '<meta name="twitter:description" content="' . tt5_escape($desc) . '">' . "\n";
+        }
+        if ($image !== '') {
+            echo '<meta name="twitter:image" content="' . tt5_escape($image) . '">' . "\n";
+        }
+
+        $jsonLd = null;
+        if ($isPost) {
+            $jsonLd = [
+                '@context'         => 'https://schema.org',
+                '@type'            => 'BlogPosting',
+                'headline'         => $title,
+                'url'              => $url,
+                'datePublished'    => date('c', (int)$archive->created),
+                'dateModified'     => date('c', (int)($archive->modified ?: $archive->created)),
+                'mainEntityOfPage' => [
+                    '@type' => 'WebPage',
+                    '@id'   => $url,
+                ],
+                'publisher'        => [
+                    '@type' => 'Organization',
+                    'name'  => $siteTitle,
+                ],
+            ];
+            if ($desc !== '') {
+                $jsonLd['description'] = $desc;
+            }
+            if ($image !== '') {
+                $jsonLd['image'] = [$image];
+            }
+            if (isset($archive->author->screenName)) {
+                $jsonLd['author'] = [
+                    '@type' => 'Person',
+                    'name'  => (string)$archive->author->screenName,
+                ];
+            }
+        } elseif ($isIndex) {
+            $jsonLd = [
+                '@context' => 'https://schema.org',
+                '@type'    => 'WebSite',
+                'name'     => $siteTitle,
+                'url'      => (string)$options->siteUrl,
+            ];
+            if ($desc !== '') {
+                $jsonLd['description'] = $desc;
+            }
+        }
+
+        if ($jsonLd !== null) {
+            $encoded = json_encode(
+                $jsonLd,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP
+            );
+            if ($encoded !== false) {
+                echo '<script type="application/ld+json">' . $encoded . '</script>' . "\n";
+            }
+        }
+    }
+}
+
+if (!function_exists('tt5_parse_friend_links')) {
+    /**
+     * Parse friend link lines ("Name|URL|Description|AvatarURL") into sanitized items.
+     *
+     * @param string|null $raw
+     * @return array<int, array{name: string, url: string, desc: string, avatar: string}>
+     */
+    function tt5_parse_friend_links(?string $raw): array
+    {
+        $raw = trim((string)$raw);
+        if ($raw === '') {
+            return [];
+        }
+
+        $items = [];
+        $lines = preg_split('/\r\n|\r|\n/', $raw);
+        foreach ($lines as $line) {
+            $line = trim($line);
+            if ($line === '' || strpos($line, '|') === false) {
+                continue;
+            }
+            [$name, $url, $desc, $avatar] = array_pad(explode('|', $line, 4), 4, '');
+            $name = trim($name);
+            $safeUrl = tt5_safe_url($url);
+            if ($name === '' || $safeUrl === '') {
+                continue;
+            }
+            $items[] = [
+                'name'   => $name,
+                'url'    => $safeUrl,
+                'desc'   => trim($desc),
+                'avatar' => tt5_safe_url($avatar),
+            ];
+        }
+
+        return $items;
+    }
+}
+
+if (!function_exists('tt5_first_char')) {
+    /**
+     * Return first character for link card monogram badge.
+     *
+     * @param string $text
+     * @return string
+     */
+    function tt5_first_char(string $text): string
+    {
+        $text = trim($text);
+        if ($text === '') {
+            return '?';
+        }
+        $ch = function_exists('mb_substr') ? mb_substr($text, 0, 1, 'UTF-8') : substr($text, 0, 1);
+        return function_exists('mb_strtoupper') ? mb_strtoupper($ch, 'UTF-8') : strtoupper($ch);
+    }
+}
+
+if (!function_exists('tt5_comment_author_map')) {
+    /**
+     * Store or look up comment author name by comment coid for @reply badges.
+     *
+     * @param int $coid
+     * @param string|null $author
+     * @return string|null
+     */
+    function tt5_comment_author_map(int $coid, ?string $author = null): ?string
+    {
+        static $map = [];
+        if ($coid <= 0) {
+            return null;
+        }
+        if ($author !== null) {
+            $map[$coid] = $author;
+            return $author;
+        }
+        if (array_key_exists($coid, $map)) {
+            return $map[$coid];
+        }
+        try {
+            $db = \Typecho\Db::get();
+            $row = $db->fetchRow(
+                $db->select('author')->from('table.comments')->where('coid = ?', $coid)->limit(1)
+            );
+            $map[$coid] = ($row && !empty($row['author'])) ? (string)$row['author'] : null;
+        } catch (\Throwable $e) {
+            $map[$coid] = null;
+        }
+        return $map[$coid];
+    }
+}
+
 if (!function_exists('threadedComments')) {
     /**
      * Typecho threaded comments callback matching Twenty Twenty-Five's comment layout.
@@ -440,6 +856,13 @@ if (!function_exists('threadedComments')) {
      */
     function threadedComments($comments, $options)
     {
+        $coid = (int)$comments->coid;
+        $authorName = (string)$comments->author;
+        tt5_comment_author_map($coid, $authorName);
+
+        $parentId = (int)($comments->parent ?? 0);
+        $parentAuthor = $parentId > 0 ? tt5_comment_author_map($parentId) : null;
+
         $commentClass = 'tt5-comment';
         if ($comments->authorId) {
             if ($comments->authorId == $comments->ownerId) {
@@ -454,14 +877,10 @@ if (!function_exists('threadedComments')) {
             $commentClass .= ' comment-parent';
         }
         ?>
-        <li itemscope itemtype="http://schema.org/UserComments" id="<?php $comments->theId(); ?>" class="<?php echo $commentClass; ?>">
+        <li itemscope itemtype="http://schema.org/UserComments" id="<?php $comments->theId(); ?>" class="<?php echo $commentClass; ?>" data-comment-author="<?php echo tt5_escape($authorName); ?>">
             <div class="tt5-comment__inner">
                 <div class="tt5-comment__avatar" itemprop="image">
-                    <?php $comments->gravatar(
-                        (int)($options->avatarSize ?? 50),
-                        $options->defaultAvatar ?? null,
-                        (bool)($options->avatarHighRes ?? true)
-                    ); ?>
+                    <?php tt5_render_comment_avatar($comments, $options); ?>
                 </div>
                 <div class="tt5-comment__body">
                     <div class="tt5-comment__meta">
@@ -480,6 +899,11 @@ if (!function_exists('threadedComments')) {
                             <?php endif; ?>
                         </div>
                     </div>
+                    <?php if ($parentAuthor !== null && $parentAuthor !== ''): ?>
+                        <div class="tt5-comment__reply-to">
+                            <a href="#comment-<?php echo $parentId; ?>">@<?php echo tt5_escape($parentAuthor); ?></a>
+                        </div>
+                    <?php endif; ?>
                     <div class="tt5-comment__content" itemprop="commentText">
                         <?php $comments->content(); ?>
                     </div>

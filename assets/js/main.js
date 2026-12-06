@@ -94,9 +94,161 @@
     }
   }
 
+  function initComments() {
+    var commentsEl = document.getElementById('comments');
+    if (!commentsEl) return;
+
+    var form = document.getElementById('comment-form');
+    var replyingEl = commentsEl.querySelector('[data-tt5-replying-to]');
+    var statusEl = commentsEl.querySelector('[data-tt5-comment-status]');
+    var ajaxEnabled = commentsEl.getAttribute('data-tt5-ajax-comments') === '1';
+    var isSubmitting = false;
+
+    function setReplying(author) {
+      if (!replyingEl) return;
+      if (author) {
+        replyingEl.textContent = '正在回复 @' + author;
+        replyingEl.hidden = false;
+      } else {
+        replyingEl.textContent = '';
+        replyingEl.hidden = true;
+      }
+    }
+
+    function setStatus(message, type) {
+      if (!statusEl) return;
+      if (!message) {
+        statusEl.textContent = '';
+        statusEl.className = 'tt5-comment-status';
+        statusEl.hidden = true;
+        return;
+      }
+      statusEl.textContent = message;
+      statusEl.className = 'tt5-comment-status is-' + (type || 'success');
+      statusEl.hidden = false;
+    }
+
+    commentsEl.addEventListener('click', function (event) {
+      var replyLink = event.target.closest('.comment-reply a');
+      if (replyLink) {
+        var commentItem = replyLink.closest('li[data-comment-author]');
+        var author = commentItem ? commentItem.getAttribute('data-comment-author') : '';
+        setReplying(author);
+        setStatus('');
+        return;
+      }
+
+      var cancelLink = event.target.closest('#cancel-comment-reply-link');
+      if (cancelLink) {
+        setReplying('');
+      }
+    });
+
+    if (!form) return;
+
+    var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+    var defaultBtnText = submitBtn ? (submitBtn.textContent || submitBtn.value || '提交评论') : '提交评论';
+
+    function setBusy(busy) {
+      isSubmitting = busy;
+      if (!submitBtn) return;
+      submitBtn.disabled = busy;
+      if ('value' in submitBtn && submitBtn.tagName === 'INPUT') {
+        submitBtn.value = busy ? '提交中...' : defaultBtnText;
+      } else {
+        submitBtn.textContent = busy ? '提交中...' : defaultBtnText;
+      }
+    }
+
+    form.addEventListener('submit', function (event) {
+      if (isSubmitting) {
+        event.preventDefault();
+        return;
+      }
+
+      if (!ajaxEnabled || typeof window.fetch !== 'function' || typeof window.DOMParser !== 'function') {
+        setBusy(true);
+        return;
+      }
+
+      event.preventDefault();
+      setStatus('');
+      setBusy(true);
+
+      var formData = new FormData(form);
+      fetch(form.getAttribute('action') || window.location.href, {
+        method: 'POST',
+        body: formData,
+        credentials: 'same-origin',
+        headers: {
+          'X-Requested-With': 'XMLHttpRequest'
+        }
+      })
+        .then(function (res) {
+          return res.text().then(function (htmlText) {
+            return { ok: res.ok, url: res.url, htmlText: htmlText };
+          });
+        })
+        .then(function (result) {
+          var doc = new DOMParser().parseFromString(result.htmlText, 'text/html');
+          var nextBody = doc.querySelector('[data-tt5-comments-body]');
+
+          if (!result.ok || !nextBody) {
+            var errEl = doc.querySelector('.container, .typecho-page-main, p');
+            var errMsg = errEl ? errEl.textContent.trim() : '';
+            setStatus(errMsg || '评论提交失败，请检查填写内容后重试。', 'error');
+            setBusy(false);
+            return;
+          }
+
+          if (window.TypechoComment && typeof window.TypechoComment.cancelReply === 'function') {
+            window.TypechoComment.cancelReply();
+          }
+
+          var currentBody = commentsEl.querySelector('[data-tt5-comments-body]');
+          if (currentBody) {
+            currentBody.innerHTML = nextBody.innerHTML;
+          }
+
+          var textarea = form.querySelector('textarea[name="text"]');
+          if (textarea) {
+            textarea.value = '';
+          }
+          setReplying('');
+
+          var hash = '';
+          if (result.url && result.url.indexOf('#') !== -1) {
+            hash = result.url.slice(result.url.indexOf('#') + 1);
+          }
+
+          var newComment = hash ? document.getElementById(hash) : null;
+          if (newComment) {
+            var awaitingMod = newComment.querySelector('.tt5-comment__moderation');
+            setStatus(awaitingMod ? '评论已提交，正在等待审核。' : '评论发表成功。', 'success');
+            newComment.classList.add('is-highlight');
+            if (typeof newComment.scrollIntoView === 'function') {
+              newComment.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            setTimeout(function () {
+              newComment.classList.remove('is-highlight');
+            }, 2500);
+          } else {
+            setStatus('评论已提交。', 'success');
+          }
+
+          setBusy(false);
+        })
+        .catch(function () {
+          setStatus('网络请求失败，请稍后重试。', 'error');
+          setBusy(false);
+        });
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initMobileNav();
     initHeaderSearch();
     wrapArticleTables();
+    initComments();
   });
 })();

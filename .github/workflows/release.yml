@@ -1,0 +1,112 @@
+name: Release Theme ZIP
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag (e.g. v1.0.1)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.tag }}" ]; then
+            TAG="${{ inputs.tag }}"
+          else
+            TAG="${GITHUB_REF_NAME}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "zip_name=twentytwentyfive-${TAG}.zip" >> "$GITHUB_OUTPUT"
+
+      - name: Package and verify theme archive
+        id: pkg
+        shell: python3 {0}
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+          ZIP_NAME: ${{ steps.meta.outputs.zip_name }}
+        run: |
+          import hashlib
+          import os
+          import subprocess
+          import zipfile
+
+          zip_name = os.environ["ZIP_NAME"]
+          tracked = subprocess.check_output(["git", "ls-files"], text=True).splitlines()
+          files = [
+              f.strip()
+              for f in tracked
+              if f.strip() and f.strip() != ".gitignore" and not f.strip().startswith(".github/")
+          ]
+
+          with zipfile.ZipFile(zip_name, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
+              for rel in files:
+                  zf.write(rel, f"twentytwentyfive/{rel}")
+
+          with zipfile.ZipFile(zip_name, "r") as zf:
+              bad = zf.testzip()
+              if bad is not None:
+                  raise RuntimeError(f"Corrupted zip entry: {bad}")
+              names = zf.namelist()
+              if "twentytwentyfive/index.php" not in names:
+                  raise RuntimeError("Missing twentytwentyfive/index.php in zip")
+
+          sha256 = hashlib.sha256()
+          with open(zip_name, "rb") as f:
+              for chunk in iter(lambda: f.read(65536), b""):
+                  sha256.update(chunk)
+
+          size = os.path.getsize(zip_name)
+          digest = sha256.hexdigest()
+          print(f"Packaged {len(names)} files into {zip_name} ({size} bytes), SHA256={digest}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"size={size}\n")
+              out.write(f"sha256={digest}\n")
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.meta.outputs.tag }}
+          ZIP_NAME: ${{ steps.meta.outputs.zip_name }}
+          ZIP_SIZE: ${{ steps.pkg.outputs.size }}
+          ZIP_SHA256: ${{ steps.pkg.outputs.sha256 }}
+        run: |
+          cat > release-notes.md <<EOF
+          ## Twenty Twenty-Five for Typecho ${TAG}
+
+          > [!NOTE]
+          > **AI 辅助生成声明 / AI-Generated Notice**：本主题模板、样式、交互脚本与文档由 AI（Antigravity）辅助生成并经过静态审计与预览验证，建议在正式站点启用前先在 Typecho 1.2+ 测试环境核验。
+
+          ### 安装方式 / Installation
+          1. 下载下方 \`${ZIP_NAME}\` 并解压，确保目录名为 \`twentytwentyfive/\`。
+          2. 上传至 Typecho 站点的 \`usr/themes/\` 目录并在后台「外观」启用即可。
+
+          ### 校验信息 / Asset Verification
+          - File: \`${ZIP_NAME}\` (${ZIP_SIZE} bytes)
+          - SHA-256: \`${ZIP_SHA256}\`
+          EOF
+
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ZIP_NAME}" --clobber
+            gh release edit "${TAG}" --notes-file release-notes.md
+          else
+            gh release create "${TAG}" "${ZIP_NAME}" \
+              --title "${TAG} - Twenty Twenty-Five for Typecho" \
+              --notes-file release-notes.md
+          fi

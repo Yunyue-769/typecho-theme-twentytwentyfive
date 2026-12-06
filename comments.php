@@ -1,32 +1,39 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
-<?php $this->comments()->to($comments); ?>
-<section id="comments" class="tt5-comments" aria-label="<?php _e('评论'); ?>">
+<?php
+$this->comments()->to($comments);
+$ajaxComments = !isset($this->options->enableAjaxComments) || (string)$this->options->enableAjaxComments !== '0';
+?>
+<section id="comments" class="tt5-comments" data-tt5-ajax-comments="<?php echo $ajaxComments ? '1' : '0'; ?>" aria-label="<?php _e('评论'); ?>">
     <h2 class="tt5-comments__heading"><?php _e('评论'); ?></h2>
 
-    <?php if ($comments->have()): ?>
-        <h3 class="tt5-comments__count">
-            <?php $this->commentsNum(_t('暂无评论'), _t('1 条评论'), _t('%d 条评论')); ?>
-        </h3>
+    <div class="tt5-comments__body" data-tt5-comments-body>
+        <?php if ($comments->have()): ?>
+            <h3 class="tt5-comments__count">
+                <?php $this->commentsNum(_t('暂无评论'), _t('1 条评论'), _t('%d 条评论')); ?>
+            </h3>
 
-        <?php $comments->listComments([
-            'avatarSize'    => 50,
-            'avatarHighRes' => true,
-            'replyWord'     => _t('回复'),
-        ]); ?>
+            <?php $comments->listComments([
+                'avatarSize'    => 50,
+                'avatarHighRes' => true,
+                'replyWord'     => _t('回复'),
+            ]); ?>
 
-        <nav class="tt5-comments-pagination" aria-label="<?php _e('评论分页'); ?>">
-            <?php $comments->pageNav('← ' . _t('上一页'), _t('下一页') . ' →'); ?>
-        </nav>
-    <?php endif; ?>
+            <nav class="tt5-comments-pagination" aria-label="<?php _e('评论分页'); ?>">
+                <?php $comments->pageNav('← ' . _t('上一页'), _t('下一页') . ' →'); ?>
+            </nav>
+        <?php endif; ?>
+    </div>
 
     <?php if ($this->allow('comment')): ?>
         <div id="<?php $this->respondId(); ?>" class="tt5-respond">
             <div class="tt5-cancel-reply">
+                <span class="tt5-replying-to" data-tt5-replying-to hidden></span>
                 <?php $comments->cancelReply(); ?>
             </div>
 
             <h3 id="response" class="tt5-respond__title"><?php _e('发表评论'); ?></h3>
             <form method="post" action="<?php $this->commentUrl(); ?>" id="comment-form" class="tt5-comment-form" role="form">
+                <div class="tt5-comment-status" data-tt5-comment-status role="status" aria-live="polite" hidden></div>
                 <?php if ($this->user->hasLogin()): ?>
                     <p>
                         <?php _e('当前登录身份'); ?>：

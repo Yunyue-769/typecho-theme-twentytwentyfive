@@ -3,6 +3,7 @@
 $headerStyle = tt5_get_header_style($this->options);
 $logoUrl = tt5_safe_url($this->options->logoUrl ?? '');
 $showHeaderSearch = !isset($this->options->showHeaderSearch) || (string)$this->options->showHeaderSearch !== '0';
+$enableSeoMeta = !isset($this->options->enableSeoMeta) || (string)$this->options->enableSeoMeta !== '0';
 $customCss = tt5_render_custom_css($this->options->customCss ?? '');
 \Widget\Contents\Page\Rows::alloc()->to($tt5Pages);
 $tt5NavPages = [];
@@ -27,7 +28,12 @@ while ($tt5Pages->next()) {
             'date'     => _t('%s 的归档')
         ], '', ' - '); ?><?php $this->options->title(); ?></title>
     <link rel="stylesheet" href="<?php $this->options->themeUrl('style.css'); ?>">
-    <?php $this->header(); ?>
+    <?php if ($enableSeoMeta): ?>
+        <?php $this->header('social=0'); ?>
+        <?php tt5_render_seo_meta($this); ?>
+    <?php else: ?>
+        <?php $this->header(); ?>
+    <?php endif; ?>
     <?php if ($customCss !== ''): ?>
         <style id="tt5-custom-css"><?php echo $customCss; ?></style>
     <?php endif; ?>

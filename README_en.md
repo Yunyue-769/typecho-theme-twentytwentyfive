@@ -9,7 +9,7 @@ A faithful port of the WordPress 6.7 default theme **Twenty Twenty-Five** for **
 
 ![Typecho](https://img.shields.io/badge/Typecho-1.2%2B-333333?style=flat-square)
 ![PHP](https://img.shields.io/badge/PHP-7.4%2B-777BB4?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.0.0-111111?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.0.1-111111?style=flat-square)
 ![License](https://img.shields.io/badge/License-GPL--2.0--or--later-blue?style=flat-square)
 
 ![Twenty Twenty-Five for Typecho Preview](./screenshot.png)
@@ -25,7 +25,11 @@ A faithful port of the WordPress 6.7 default theme **Twenty Twenty-Five** for **
   - **Photo Blog (`photo`)**: Responsive 3-column (`1:1`) square gallery grid with an editorial typographic fallback card when a post has no cover image.
 - **2 Header Styles & Lightweight Interactions**: Switch between the standard single-row header and the bordered **Large Title** header (`header-large-title`), complete with an accessible fullscreen mobile navigation drawer, collapsible pill search bar, and auto-wrapped scrollable article tables.
 - **Smart Featured Image Resolution**: Reads the per-post/page `cover` custom field (or `none` to hide), optionally auto-extracts the first content image or image attachment, and suppresses cover leakage on password-protected posts.
-- **Complete Typecho Template Coverage**: Includes index, single post (with `written-by` meta, pill-shaped tags, previous/next navigation, threaded comments, and "More posts"), pages, archives/search, the iconic 2-column 404 page, and 2 custom page templates (`page-no-title.php` and `page-archives.php`).
+- **Gravatar Mirror Support**: Built-in `Cravatar`, `WeAvatar`, `Geekzu`, `Loli`, and custom Gravatar prefix options for fast, reliable avatar loading.
+- **SEO & Social Cards**: Automatically outputs Open Graph (`og:title`, `og:description`, `og:image`, etc.), Twitter Card, `canonical`, and JSON-LD (`BlogPosting` / `WebSite`) structured data.
+- **Enhanced Comment UX**: Nested `@username` reply badges, active reply indicator pill, double-submit protection, and optional zero-reload AJAX comment submission.
+- **Complete Typecho Template Coverage**: Includes index, single post (with `written-by` meta, pill-shaped tags, previous/next navigation, threaded comments, and "More posts"), pages, archives/search, the iconic 2-column 404 page, and 3 custom page templates (`page-no-title.php`, `page-archives.php`, and `page-links.php`).
+- **Automated Releases**: Includes `.github/workflows/release.yml` to package a clean theme `.zip` and publish GitHub Releases automatically on `v*` tags.
 
 ## Style Variations
 
@@ -79,21 +83,31 @@ Then activate **Twenty Twenty-Five** in **Console → Appearance** and customize
 | `footerNavLinks` | Textarea | `""` | Custom footer links (`Label\|URL`, one per line); auto-populates categories & RSS when empty |
 | `icpCode` | Text | `""` | Optional ICP filing number or extra copyright text in the footer |
 | `customCss` | Textarea | `""` | Custom CSS injected into `<head>` (without `<style>` tags) |
+| `gravatarMirror` | Select | `default` | Comment avatar mirror (`default`, `cravatar`, `weavatar`, `geekzu`, `loli`, `custom`) |
+| `gravatarCustomUrl` | Text | `""` | Custom Gravatar mirror prefix used when `gravatarMirror` is `custom` |
+| `enableSeoMeta` | Radio | `1` | Output Open Graph, Twitter Card & JSON-LD metadata (`1` = on, `0` = off) |
+| `defaultOgImage` | Text | `""` | Fallback `og:image` URL for homepage or posts without a cover image |
+| `enableAjaxComments` | Radio | `1` | Enable zero-reload AJAX comment submission (`1` = on, `0` = off) |
 
 ## Custom Fields & Page Templates
 
 ### Per-Post / Per-Page Custom Field
 - **`cover`**: Enter an image URL (`http://`, `https://`, or `/...`) to set a custom featured image. Leave blank to fall back to auto-extraction (if enabled), or enter `none` to explicitly hide the cover image on that entry.
+- **`links`**: Used by the Friend Links template (`page-links.php`). One entry per line in `Name|URL|Description|AvatarURL` format (description and avatar URL are optional).
 
 ### Custom Page Templates
 When creating or editing a standalone Page in Typecho, choose a template in the sidebar:
 - **无标题页面 (`page-no-title.php`)**: Renders page content cleanly without the top `<h1>` title (mirrors WordPress `page-no-title`).
 - **归档页面 (`page-archives.php`)**: Displays category chips, popular tag pills (up to 40), and all published posts grouped chronologically by year in hairline rows.
+- **友情链接 (`page-links.php`)**: Renders minimalist friend link cards from the `links` custom field (or falls back to `Links_Plugin::output()` when installed and `links` is empty).
 
 ## Directory Structure
 
 ```text
 twentytwentyfive/
+├── .github/
+│   └── workflows/
+│       └── release.yml
 ├── assets/
 │   ├── fonts/
 │   │   ├── fira-code/
@@ -117,6 +131,7 @@ twentytwentyfive/
 ├── index.php
 ├── LICENSE
 ├── page-archives.php
+├── page-links.php
 ├── page-no-title.php
 ├── page.php
 ├── post.php

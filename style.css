@@ -1333,6 +1333,29 @@ p {
   color: var(--wp--preset--color--accent-4);
 }
 
+.tt5-comment__reply-to {
+  margin-top: 0.35rem;
+  font-size: var(--wp--preset--font-size--small);
+  color: var(--wp--preset--color--accent-4);
+}
+
+.tt5-comment__reply-to a {
+  color: var(--wp--preset--color--accent-4);
+  text-decoration: none;
+}
+
+.tt5-comment__reply-to a:hover {
+  text-decoration: underline;
+}
+
+.tt5-comment.is-highlight > .tt5-comment__inner {
+  background-color: color-mix(in srgb, var(--wp--preset--color--contrast) 5%, transparent);
+  border-radius: 0.25rem;
+  padding: 0.75rem;
+  margin: -0.75rem;
+  transition: background-color 0.4s ease;
+}
+
 .tt5-comment__content {
   margin-top: var(--wp--preset--spacing--30);
   margin-bottom: var(--wp--preset--spacing--30);
@@ -1386,8 +1409,42 @@ p {
 }
 
 .tt5-cancel-reply {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
   margin-bottom: 0.75rem;
   font-size: var(--wp--preset--font-size--small);
+}
+
+.tt5-replying-to {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border: 1px solid var(--wp--preset--color--accent-6);
+  border-radius: 999px;
+  font-size: var(--wp--preset--font-size--small);
+  color: var(--wp--preset--color--accent-4);
+}
+
+.tt5-replying-to[hidden],
+.tt5-comment-status[hidden] {
+  display: none;
+}
+
+.tt5-comment-status {
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--wp--preset--color--accent-6);
+  border-radius: 0.25rem;
+  font-size: var(--wp--preset--font-size--small);
+  line-height: 1.5;
+}
+
+.tt5-comment-status.is-success {
+  background-color: color-mix(in srgb, var(--wp--preset--color--contrast) 5%, transparent);
+}
+
+.tt5-comment-status.is-error {
+  border-color: var(--wp--preset--color--contrast);
 }
 
 .tt5-comment-form {
@@ -1458,6 +1515,11 @@ p {
   text-decoration: none;
 }
 
+.tt5-btn[disabled] {
+  opacity: 0.6;
+  cursor: wait;
+}
+
 /* ==========================================================================
    16. More Posts Section (patterns/more-posts.php)
    ========================================================================== */
@@ -1514,6 +1576,106 @@ p {
 
 .tt5-chip-list a:hover {
   text-decoration: underline;
+}
+
+/* ==========================================================================
+   17b. Friend Links Page (page-links.php)
+   ========================================================================== */
+
+.tt5-links-section {
+  margin-top: var(--wp--preset--spacing--50);
+}
+
+.tt5-links-grid,
+.tt5-links-plugin-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--wp--preset--spacing--30);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.tt5-link-card,
+.tt5-links-plugin-list li a {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: var(--wp--preset--spacing--30);
+  border: 1px solid var(--wp--preset--color--accent-6);
+  text-decoration: none;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.tt5-link-card:hover,
+.tt5-links-plugin-list li a:hover {
+  background-color: color-mix(in srgb, var(--wp--preset--color--contrast) 4%, transparent);
+  border-color: var(--wp--preset--color--contrast);
+  text-decoration: none;
+}
+
+.tt5-link-card__media {
+  flex: 0 0 48px;
+}
+
+.tt5-link-card__avatar,
+.tt5-link-card__initial {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.tt5-link-card__avatar {
+  object-fit: cover;
+}
+
+.tt5-link-card__initial {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--wp--preset--color--accent-6);
+  background-color: var(--tt5-code-bg);
+  color: var(--tt5-heading-color);
+  font-family: var(--tt5-heading-font);
+  font-size: var(--wp--preset--font-size--large);
+  font-weight: 500;
+}
+
+.tt5-link-card__meta {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.tt5-link-card__name {
+  font-size: var(--wp--preset--font-size--medium);
+  font-weight: 500;
+  color: var(--tt5-heading-color);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tt5-link-card__desc {
+  font-size: var(--wp--preset--font-size--small);
+  color: var(--wp--preset--color--accent-4);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.tt5-link-card__arrow {
+  flex-shrink: 0;
+  font-size: var(--wp--preset--font-size--small);
+  color: var(--wp--preset--color--accent-4);
+  transition: transform 0.2s ease;
+}
+
+.tt5-link-card:hover .tt5-link-card__arrow {
+  transform: translate(2px, -2px);
 }
 
 /* ==========================================================================
