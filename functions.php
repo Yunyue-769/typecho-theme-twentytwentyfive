@@ -209,6 +209,18 @@ if (!function_exists('themeConfig')) {
             null
         );
         $form->addInput($enableAjaxComments);
+
+        $enableSmoothNav = new \Typecho\Widget\Helper\Form\Element\Radio(
+            'enableSmoothNav',
+            [
+                '1' => _t('开启'),
+                '0' => _t('关闭'),
+            ],
+            '1',
+            _t('无缝切页过渡'),
+            null
+        );
+        $form->addInput($enableSmoothNav);
     }
 }
 
@@ -377,6 +389,10 @@ if (!function_exists('tt5_get_body_classes')) {
 
         if ($variation === 'default' && isset($options->autoDarkMode) && (string)$options->autoDarkMode === '1') {
             $classes[] = 'tt5-auto-dark';
+        }
+
+        if (!isset($options->enableSmoothNav) || (string)$options->enableSmoothNav !== '0') {
+            $classes[] = 'tt5-smooth-nav';
         }
 
         if ($archive->is('index')) {

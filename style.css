@@ -1815,3 +1815,55 @@ p {
     gap: var(--wp--preset--spacing--50);
   }
 }
+
+/* ==========================================================================
+   20. Seamless MPA View Transitions
+   ========================================================================== */
+
+body.tt5-smooth-nav .tt5-header {
+  view-transition-name: tt5-header;
+}
+
+body.tt5-smooth-nav .tt5-main {
+  view-transition-name: tt5-main;
+}
+
+body.tt5-smooth-nav .tt5-footer {
+  view-transition-name: tt5-footer;
+}
+
+@keyframes tt5-vt-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tt5-vt-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+::view-transition-old(tt5-main) {
+  animation: 150ms ease both tt5-vt-out;
+}
+
+::view-transition-new(tt5-main) {
+  animation: 220ms cubic-bezier(0.22, 1, 0.36, 1) both tt5-vt-in;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(tt5-main),
+  ::view-transition-new(tt5-main),
+  ::view-transition-group(*) {
+    animation: none !important;
+  }
+}

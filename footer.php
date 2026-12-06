@@ -59,13 +59,13 @@ $icpCode = trim((string)($this->options->icpCode ?? ''));
                     </ul>
 
                     <ul class="tt5-footer__nav" aria-label="<?php _e('站点订阅与管理'); ?>">
-                        <li><a href="<?php $this->options->feedUrl(); ?>"><?php _e('文章 RSS'); ?></a></li>
-                        <li><a href="<?php $this->options->commentsFeedUrl(); ?>"><?php _e('评论 RSS'); ?></a></li>
+                        <li><a href="<?php $this->options->feedUrl(); ?>" data-no-prefetch><?php _e('文章 RSS'); ?></a></li>
+                        <li><a href="<?php $this->options->commentsFeedUrl(); ?>" data-no-prefetch><?php _e('评论 RSS'); ?></a></li>
                         <?php if ($this->user->hasLogin()): ?>
-                            <li><a href="<?php $this->options->adminUrl(); ?>"><?php _e('进入后台'); ?> (<?php $this->user->screenName(); ?>)</a></li>
-                            <li><a href="<?php $this->options->logoutUrl(); ?>"><?php _e('退出登录'); ?></a></li>
+                            <li><a href="<?php $this->options->adminUrl(); ?>" data-no-prefetch><?php _e('进入后台'); ?> (<?php $this->user->screenName(); ?>)</a></li>
+                            <li><a href="<?php $this->options->logoutUrl(); ?>" data-no-prefetch><?php _e('退出登录'); ?></a></li>
                         <?php else: ?>
-                            <li><a href="<?php $this->options->adminUrl('login.php'); ?>"><?php _e('登录后台'); ?></a></li>
+                            <li><a href="<?php $this->options->adminUrl('login.php'); ?>" data-no-prefetch><?php _e('登录后台'); ?></a></li>
                         <?php endif; ?>
                     </ul>
                 <?php endif; ?>

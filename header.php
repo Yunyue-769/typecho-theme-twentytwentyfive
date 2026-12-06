@@ -4,6 +4,7 @@ $headerStyle = tt5_get_header_style($this->options);
 $logoUrl = tt5_safe_url($this->options->logoUrl ?? '');
 $showHeaderSearch = !isset($this->options->showHeaderSearch) || (string)$this->options->showHeaderSearch !== '0';
 $enableSeoMeta = !isset($this->options->enableSeoMeta) || (string)$this->options->enableSeoMeta !== '0';
+$enableSmoothNav = !isset($this->options->enableSmoothNav) || (string)$this->options->enableSmoothNav !== '0';
 $customCss = tt5_render_custom_css($this->options->customCss ?? '');
 \Widget\Contents\Page\Rows::alloc()->to($tt5Pages);
 $tt5NavPages = [];
@@ -36,6 +37,30 @@ while ($tt5Pages->next()) {
     <?php endif; ?>
     <?php if ($customCss !== ''): ?>
         <style id="tt5-custom-css"><?php echo $customCss; ?></style>
+    <?php endif; ?>
+    <?php if ($enableSmoothNav): ?>
+        <style>@view-transition{navigation:auto;}</style>
+        <script type="speculationrules">
+        {
+          "prefetch": [
+            {
+              "where": {
+                "and": [
+                  { "href_matches": "/*" },
+                  { "not": { "href_matches": "/admin/*" } },
+                  { "not": { "href_matches": "/*/admin/*" } },
+                  { "not": { "href_matches": "/action/*" } },
+                  { "not": { "href_matches": "/*/action/*" } },
+                  { "not": { "href_matches": "/feed*" } },
+                  { "not": { "href_matches": "/*/feed*" } },
+                  { "not": { "selector_matches": "[download], [target=_blank], [data-no-prefetch]" } }
+                ]
+              },
+              "eagerness": "moderate"
+            }
+          ]
+        }
+        </script>
     <?php endif; ?>
 </head>
 <body class="<?php echo tt5_escape(tt5_get_body_classes($this, $this->options)); ?>">

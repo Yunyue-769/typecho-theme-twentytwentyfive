@@ -245,10 +245,111 @@
     });
   }
 
+  function initLinkPrefetch() {
+    if (!document.body || !document.body.classList.contains('tt5-smooth-nav')) return;
+
+    var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn) {
+      if (conn.saveData) return;
+      if (conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g') return;
+    }
+
+    if (
+      window.HTMLScriptElement &&
+      typeof HTMLScriptElement.supports === 'function' &&
+      HTMLScriptElement.supports('speculationrules')
+    ) {
+      return;
+    }
+
+    var prefetched = new Set();
+    var timer = null;
+    var linkTester = document.createElement('link');
+    var supportsLinkPrefetch = Boolean(linkTester.relList && typeof linkTester.relList.supports === 'function' && linkTester.relList.supports('prefetch'));
+
+    function isEligible(anchor) {
+      if (!anchor || !anchor.href) return null;
+      if (anchor.hasAttribute('download') || anchor.hasAttribute('data-no-prefetch')) return null;
+      if (anchor.target && anchor.target !== '_self') return null;
+
+      var url;
+      try {
+        url = new URL(anchor.href, window.location.href);
+      } catch (e) {
+        return null;
+      }
+
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
+      if (url.origin !== window.location.origin) return null;
+      if (url.pathname === window.location.pathname && url.search === window.location.search) return null;
+      if (/\/(admin|action|feed)\b|login\.php|logout/i.test(url.pathname)) return null;
+
+      return url.href;
+    }
+
+    function prefetchUrl(href) {
+      if (!href || prefetched.has(href) || prefetched.size >= 30) return;
+      prefetched.add(href);
+
+      if (supportsLinkPrefetch) {
+        var link = document.createElement('link');
+        link.rel = 'prefetch';
+        link.as = 'document';
+        link.href = href;
+        document.head.appendChild(link);
+        return;
+      }
+
+      if (typeof window.fetch === 'function') {
+        try {
+          fetch(href, { credentials: 'same-origin', priority: 'low' }).catch(function () {});
+        } catch (e) {
+          // Ignore prefetch errors on older browsers
+        }
+      }
+    }
+
+    document.addEventListener(
+      'pointerenter',
+      function (event) {
+        var anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+        var href = isEligible(anchor);
+        if (!href) return;
+
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+          prefetchUrl(href);
+        }, 65);
+      },
+      true
+    );
+
+    document.addEventListener(
+      'pointerleave',
+      function (event) {
+        if (event.target && event.target.closest && event.target.closest('a[href]')) {
+          clearTimeout(timer);
+        }
+      },
+      true
+    );
+
+    document.addEventListener(
+      'touchstart',
+      function (event) {
+        var anchor = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+        var href = isEligible(anchor);
+        if (href) prefetchUrl(href);
+      },
+      { passive: true }
+    );
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initMobileNav();
     initHeaderSearch();
     wrapArticleTables();
     initComments();
+    initLinkPrefetch();
   });
 })();
