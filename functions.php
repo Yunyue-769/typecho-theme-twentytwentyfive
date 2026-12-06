@@ -18,56 +18,56 @@ if (!function_exists('themeConfig')) {
         $styleVariation = new \Typecho\Widget\Helper\Form\Element\Select(
             'styleVariation',
             [
-                'default'   => _t('Default（默认白底 · Manrope）'),
-                'evening'   => _t('Evening（深炭黑底 · 暗夜模式）'),
-                'noon'      => _t('Noon（暖象牙白 · 衬线阅读）'),
-                'dusk'      => _t('Dusk（冷浅灰 · Fira Code + 衬线标题）'),
-                'afternoon' => _t('Afternoon（鼠尾草绿 · 复古报刊）'),
-                'twilight'  => _t('Twilight（纯黑高对比 · 蓝橙点缀）'),
-                'morning'   => _t('Morning（暖石灰 · 学院风）'),
-                'sunrise'   => _t('Sunrise（勃艮第酒红 · 典雅编辑部）'),
-                'midnight'  => _t('Midnight（深紫罗兰 · 霓虹薄荷绿）'),
+                'default'   => _t('Default（默认白底）'),
+                'evening'   => _t('Evening（深炭黑）'),
+                'noon'      => _t('Noon（暖象牙）'),
+                'dusk'      => _t('Dusk（冷浅灰）'),
+                'afternoon' => _t('Afternoon（鼠尾草绿）'),
+                'twilight'  => _t('Twilight（纯黑）'),
+                'morning'   => _t('Morning（暖石灰）'),
+                'sunrise'   => _t('Sunrise（酒红）'),
+                'midnight'  => _t('Midnight（深紫薄荷）'),
             ],
             'default',
-            _t('配色与字体风格变体 (Style Variation)'),
-            _t('复刻 WordPress Twenty Twenty-Five 官方内置的 9 套配色与排版预设。')
+            _t('配色风格'),
+            null
         );
         $form->addInput($styleVariation);
 
         $autoDarkMode = new \Typecho\Widget\Helper\Form\Element\Radio(
             'autoDarkMode',
             [
-                '0' => _t('关闭（始终使用所选风格）'),
-                '1' => _t('开启（仅在 Default 风格下跟随系统深色模式切换为 Evening）'),
+                '0' => _t('关闭'),
+                '1' => _t('开启（Default 下跟随系统深色）'),
             ],
             '0',
             _t('自动深色模式'),
-            _t('启用后，当访客操作系统处于深色模式且当前主题风格为 Default 时，自动应用 Evening 深色配色。')
+            null
         );
         $form->addInput($autoDarkMode);
 
         $blogLayout = new \Typecho\Widget\Helper\Form\Element\Radio(
             'blogLayout',
             [
-                'list'  => _t('标准单栏博客 (List)'),
-                'text'  => _t('纯文字极简列表 (Text-only)'),
-                'photo' => _t('三栏摄影画廊 (Photo Blog)'),
+                'list'  => _t('标准列表'),
+                'text'  => _t('极简文字'),
+                'photo' => _t('三栏画廊'),
             ],
             'list',
-            _t('首页与归档文章列表样式'),
-            _t('对应 Twenty Twenty-Five 的三种官方博客模板布局。')
+            _t('文章列表样式'),
+            null
         );
         $form->addInput($blogLayout);
 
         $headerStyle = new \Typecho\Widget\Helper\Form\Element\Radio(
             'headerStyle',
             [
-                'default' => _t('标准页眉（简洁单行导航）'),
-                'large'   => _t('大标题页眉（Large Title + 底部分割线）'),
+                'default' => _t('标准页眉'),
+                'large'   => _t('大标题页眉'),
             ],
             'default',
-            _t('页眉布局样式'),
-            _t('可在经典单行页眉与大号站点标题页眉之间切换。')
+            _t('页眉样式'),
+            null
         );
         $form->addInput($headerStyle);
 
@@ -75,20 +75,20 @@ if (!function_exists('themeConfig')) {
             'blogHeading',
             null,
             'Blog',
-            _t('首页顶部主标题'),
-            _t('显示在首页文章列表上方的主标题（默认 "Blog"），留空则不显示。')
+            _t('首页主标题'),
+            _t('留空则隐藏')
         );
         $form->addInput($blogHeading);
 
         $postDisplayMode = new \Typecho\Widget\Helper\Form\Element\Radio(
             'postDisplayMode',
             [
-                'excerpt' => _t('自动摘要模式（约 180 字）'),
-                'more'    => _t('全文 / <!--more--> 截断模式'),
+                'excerpt' => _t('自动摘要'),
+                'more'    => _t('全文 / <!--more-->'),
             ],
             'excerpt',
-            _t('标准列表文章内容展示方式'),
-            _t('仅在“标准单栏博客”模式下生效。')
+            _t('列表正文展示'),
+            null
         );
         $form->addInput($postDisplayMode);
 
@@ -96,10 +96,10 @@ if (!function_exists('themeConfig')) {
             'logoUrl',
             null,
             '',
-            _t('站点 LOGO 图片地址'),
-            _t('可选，填入 http(s):// 或 / 开头的图片 URL，留空则显示纯文字站点标题。')
+            _t('站点 LOGO 地址'),
+            null
         );
-        $form->addInput($logoUrl->addRule('url', _t('请填写一个合法的 URL 地址')));
+        $form->addInput($logoUrl->addRule('url', _t('请填写合法的 URL')));
 
         $showHeaderSearch = new \Typecho\Widget\Helper\Form\Element\Radio(
             'showHeaderSearch',
@@ -109,19 +109,19 @@ if (!function_exists('themeConfig')) {
             ],
             '1',
             _t('页眉搜索按钮'),
-            _t('是否在顶部导航栏右侧显示可展开的胶囊搜索框触发按钮。')
+            null
         );
         $form->addInput($showHeaderSearch);
 
         $autoExtractCover = new \Typecho\Widget\Helper\Form\Element\Radio(
             'autoExtractCover',
             [
-                '1' => _t('开启（优先读取文章 cover 字段，其次自动提取正文首图或附件图片）'),
-                '0' => _t('仅使用文章自定义字段 cover'),
+                '1' => _t('开启'),
+                '0' => _t('仅读取 cover 字段'),
             ],
             '1',
-            _t('自动提取文章特色图片'),
-            _t('若不希望在正文中重复显示首图或不需要自动封面，可在此关闭。')
+            _t('自动提取封面图'),
+            null
         );
         $form->addInput($autoExtractCover);
 
@@ -129,8 +129,8 @@ if (!function_exists('themeConfig')) {
             'footerNavLinks',
             null,
             '',
-            _t('页脚自定义链接'),
-            _t('每行一条，格式为：链接文字|链接地址（例如：关于|/about.html）。留空则自动显示站点分类、归档与订阅链接。')
+            _t('页脚链接'),
+            _t('每行一条：标题|URL，留空显示默认分类与 RSS')
         );
         $form->addInput($footerNavLinks);
 
@@ -138,8 +138,8 @@ if (!function_exists('themeConfig')) {
             'icpCode',
             null,
             '',
-            _t('页脚补充信息 / 备案号'),
-            _t('可选，显示在页脚左下角版权声明旁。')
+            _t('备案号 / 版权补充'),
+            null
         );
         $form->addInput($icpCode);
 
@@ -148,23 +148,23 @@ if (!function_exists('themeConfig')) {
             null,
             '',
             _t('自定义 CSS'),
-            _t('可选，直接注入到页面 &lt;head&gt; 中的自定义样式代码，无需包含 &lt;style&gt; 标签。')
+            _t('无需 &lt;style&gt; 标签')
         );
         $form->addInput($customCss);
 
         $gravatarMirror = new \Typecho\Widget\Helper\Form\Element\Select(
             'gravatarMirror',
             [
-                'default'  => _t('系统默认（不改写头像地址）'),
-                'cravatar' => _t('Cravatar 国内镜像 (cravatar.cn)'),
-                'weavatar' => _t('WeAvatar 镜像 (weavatar.com)'),
-                'geekzu'   => _t('极客族镜像 (sdn.geekzu.org)'),
-                'loli'     => _t('Loli 镜像 (gravatar.loli.net)'),
-                'custom'   => _t('自定义头像镜像前缀'),
+                'default'  => _t('系统默认'),
+                'cravatar' => _t('Cravatar'),
+                'weavatar' => _t('WeAvatar'),
+                'geekzu'   => _t('极客族'),
+                'loli'     => _t('Loli'),
+                'custom'   => _t('自定义前缀'),
             ],
             'default',
-            _t('Gravatar 头像镜像源'),
-            _t('国内站点建议选择 Cravatar 或 WeAvatar 加速评论头像加载；若已安装第三方头像插件可保持“系统默认”。')
+            _t('Gravatar 镜像'),
+            null
         );
         $form->addInput($gravatarMirror);
 
@@ -172,20 +172,20 @@ if (!function_exists('themeConfig')) {
             'gravatarCustomUrl',
             null,
             '',
-            _t('自定义 Gravatar 镜像前缀'),
-            _t('仅当上方选择“自定义头像镜像前缀”时生效，例如：https://cravatar.cn/avatar/')
+            _t('自定义镜像前缀'),
+            _t('选择“自定义前缀”时生效，如 https://cravatar.cn/avatar/')
         );
-        $form->addInput($gravatarCustomUrl->addRule('url', _t('请填写一个合法的 URL 地址')));
+        $form->addInput($gravatarCustomUrl->addRule('url', _t('请填写合法的 URL')));
 
         $enableSeoMeta = new \Typecho\Widget\Helper\Form\Element\Radio(
             'enableSeoMeta',
             [
-                '1' => _t('开启（输出 Open Graph、Twitter Card 与 JSON-LD 结构化数据）'),
+                '1' => _t('开启'),
                 '0' => _t('关闭'),
             ],
             '1',
-            _t('SEO 与社交分享卡片'),
-            _t('开启后会在文章、页面与首页自动输出适配微信、X、Telegram 等社交平台的图文预览 Meta 标签与 JSON-LD。')
+            _t('SEO 与社交卡片'),
+            null
         );
         $form->addInput($enableSeoMeta);
 
@@ -193,20 +193,20 @@ if (!function_exists('themeConfig')) {
             'defaultOgImage',
             null,
             '',
-            _t('默认社交分享封面图 (og:image)'),
-            _t('可选，当首页或无封面文章被分享时使用的兜底图片 URL；留空则尝试回退至站点 LOGO。')
+            _t('默认分享封面 (og:image)'),
+            null
         );
-        $form->addInput($defaultOgImage->addRule('url', _t('请填写一个合法的 URL 地址')));
+        $form->addInput($defaultOgImage->addRule('url', _t('请填写合法的 URL')));
 
         $enableAjaxComments = new \Typecho\Widget\Helper\Form\Element\Radio(
             'enableAjaxComments',
             [
-                '1' => _t('开启（AJAX 无刷新提交评论）'),
-                '0' => _t('关闭（使用传统整页提交，仍保留防连点与 @回复提示）'),
+                '1' => _t('开启'),
+                '0' => _t('关闭'),
             ],
             '1',
-            _t('评论 AJAX 无刷新提交'),
-            _t('开启后提交评论无需刷新整页，自动保留 Typecho 反垃圾校验与错误提示。')
+            _t('AJAX 无刷新评论'),
+            null
         );
         $form->addInput($enableAjaxComments);
     }
@@ -225,8 +225,8 @@ if (!function_exists('themeFields')) {
             'cover',
             null,
             null,
-            _t('特色图片 (Featured Image)'),
-            _t('输入封面图片 URL（http://、https:// 或 / 开头）。留空将按主题设置自动提取首图；填写 none 可强制隐藏本文封面。')
+            _t('特色图片'),
+            _t('图片 URL，填 none 禁用')
         );
         $layout->addItem($cover);
 
@@ -234,8 +234,8 @@ if (!function_exists('themeFields')) {
             'links',
             null,
             null,
-            _t('友情链接列表（仅“友情链接”模板生效）'),
-            _t('每行一条，格式：名称|链接|简介|头像URL（简介与头像可省略，例如：Typecho|https://typecho.org|轻量开源博客引擎）')
+            _t('友情链接'),
+            _t('每行一条：名称|链接|简介|头像URL（后两项可省）')
         );
         $layout->addItem($links);
     }
