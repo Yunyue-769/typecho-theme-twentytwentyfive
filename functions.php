@@ -283,6 +283,22 @@ if (!function_exists('tt5_safe_url')) {
     }
 }
 
+if (!function_exists('tt5_get_options')) {
+    /**
+     * Resolve Typecho global options widget safely from outside Widget class scope.
+     *
+     * @param object|null $options
+     * @return \Widget\Options
+     */
+    function tt5_get_options($options = null)
+    {
+        if (is_object($options)) {
+            return $options;
+        }
+        return \Widget\Options::alloc();
+    }
+}
+
 if (!function_exists('tt5_get_style_variation')) {
     /**
      * Return a validated Twenty Twenty-Five style variation slug.
@@ -342,11 +358,12 @@ if (!function_exists('tt5_get_body_classes')) {
      * Build body class string reflecting style variation, layout, header, and template context.
      *
      * @param \Widget\Archive $archive
+     * @param object|null $options
      * @return string
      */
-    function tt5_get_body_classes($archive): string
+    function tt5_get_body_classes($archive, $options = null): string
     {
-        $options = $archive->options;
+        $options = tt5_get_options($options);
         $variation = tt5_get_style_variation($options);
         $layout = tt5_get_blog_layout($options);
         $headerStyle = tt5_get_header_style($options);
@@ -391,14 +408,17 @@ if (!function_exists('tt5_get_cover')) {
      * @param object $options
      * @return string
      */
-    function tt5_get_cover($archive, $options): string
+    function tt5_get_cover($archive, $options = null): string
     {
-        if (!empty($archive->hidden)) {
+        $options = tt5_get_options($options);
+
+        if ($archive->hidden) {
             return '';
         }
 
-        if (isset($archive->fields) && isset($archive->fields->cover)) {
-            $fieldCover = trim((string)$archive->fields->cover);
+        $fields = $archive->fields;
+        if ($fields && $fields->cover !== null) {
+            $fieldCover = trim((string)$fields->cover);
             if ($fieldCover !== '') {
                 if (strtolower($fieldCover) === 'none') {
                     return '';
@@ -428,8 +448,9 @@ if (!function_exists('tt5_get_cover')) {
             $attach = $archive->attachments(1);
             if ($attach && $attach->have()) {
                 while ($attach->next()) {
-                    if (!empty($attach->attachment->isImage) && !empty($attach->attachment->url)) {
-                        $safeAttach = tt5_safe_url((string)$attach->attachment->url);
+                    $attachment = $attach->attachment;
+                    if ($attachment && !empty($attachment->isImage) && !empty($attachment->url)) {
+                        $safeAttach = tt5_safe_url((string)$attachment->url);
                         if ($safeAttach !== '') {
                             return $safeAttach;
                         }
@@ -542,20 +563,21 @@ if (!function_exists('tt5_render_comment_avatar')) {
         $size = (int)($options->avatarSize ?? 50);
         $defaultAvatar = $options->defaultAvatar ?? null;
         $highRes = (bool)($options->avatarHighRes ?? true);
-        $prefix = tt5_get_gravatar_prefix($comments->options);
+        $siteOptions = tt5_get_options();
+        $prefix = tt5_get_gravatar_prefix($siteOptions);
 
         if ($prefix === '') {
             $comments->gravatar($size, $defaultAvatar, $highRes);
             return;
         }
 
-        if (empty($comments->options->commentsAvatar) || 'comment' !== $comments->type) {
+        if (empty($siteOptions->commentsAvatar) || 'comment' !== $comments->type) {
             return;
         }
 
         $mail = trim((string)$comments->mail);
         $hash = $mail !== '' ? md5(strtolower($mail)) : '';
-        $rating = isset($comments->options->commentsAvatarRating) ? (string)$comments->options->commentsAvatarRating : '';
+        $rating = isset($siteOptions->commentsAvatarRating) ? (string)$siteOptions->commentsAvatarRating : '';
 
         $buildUrl = static function (int $s) use ($prefix, $hash, $rating, $defaultAvatar): string {
             $params = ['s' => $s];
@@ -614,20 +636,22 @@ if (!function_exists('tt5_render_seo_meta')) {
      * @param \Widget\Archive $archive
      * @return void
      */
-    function tt5_render_seo_meta($archive): void
+    function tt5_render_seo_meta($archive, $options = null): void
     {
-        $options = $archive->options;
+        $options = tt5_get_options($options);
         $siteTitle = (string)$options->title;
         $siteDesc = tt5_clean_text((string)$options->description, 160);
         $isSingle = $archive->is('single');
         $isPost = $archive->is('post');
         $isIndex = $archive->is('index');
+        $archiveTitle = method_exists($archive, 'getArchiveTitle') ? trim((string)$archive->getArchiveTitle()) : '';
+        $archiveUrl = method_exists($archive, 'getArchiveUrl') ? trim((string)$archive->getArchiveUrl()) : '';
 
         $title = $isSingle
             ? (string)$archive->title
-            : (trim((string)$archive->archiveTitle) !== '' ? (string)$archive->archiveTitle . ' - ' . $siteTitle : $siteTitle);
+            : ($archiveTitle !== '' ? $archiveTitle . ' - ' . $siteTitle : $siteTitle);
 
-        if ($isSingle && empty($archive->hidden)) {
+        if ($isSingle && !$archive->hidden) {
             $desc = tt5_clean_text((string)$archive->excerpt, 160);
             if ($desc === '') {
                 $desc = $siteDesc;
@@ -643,7 +667,7 @@ if (!function_exists('tt5_render_seo_meta')) {
         } elseif ($isIndex) {
             $url = (string)$options->siteUrl;
         } else {
-            $url = !empty($archive->archiveUrl) ? (string)$archive->archiveUrl : (string)$options->siteUrl;
+            $url = $archiveUrl !== '' ? $archiveUrl : (string)$options->siteUrl;
         }
 
         $image = '';
@@ -682,13 +706,17 @@ if (!function_exists('tt5_render_seo_meta')) {
             echo '<meta property="og:image" content="' . tt5_escape($image) . '">' . "\n";
         }
 
+        $author = $archive->author;
+        $authorName = ($author && $author->screenName) ? (string)$author->screenName : '';
+        $modified = $archive->modified;
+
         if ($isPost) {
             echo '<meta property="article:published_time" content="' . date('c', (int)$archive->created) . '">' . "\n";
-            if (!empty($archive->modified)) {
-                echo '<meta property="article:modified_time" content="' . date('c', (int)$archive->modified) . '">' . "\n";
+            if ($modified) {
+                echo '<meta property="article:modified_time" content="' . date('c', (int)$modified) . '">' . "\n";
             }
-            if (isset($archive->author->screenName)) {
-                echo '<meta property="article:author" content="' . tt5_escape((string)$archive->author->screenName) . '">' . "\n";
+            if ($authorName !== '') {
+                echo '<meta property="article:author" content="' . tt5_escape($authorName) . '">' . "\n";
             }
         }
 
@@ -709,7 +737,7 @@ if (!function_exists('tt5_render_seo_meta')) {
                 'headline'         => $title,
                 'url'              => $url,
                 'datePublished'    => date('c', (int)$archive->created),
-                'dateModified'     => date('c', (int)($archive->modified ?: $archive->created)),
+                'dateModified'     => date('c', (int)($modified ?: $archive->created)),
                 'mainEntityOfPage' => [
                     '@type' => 'WebPage',
                     '@id'   => $url,
@@ -725,10 +753,10 @@ if (!function_exists('tt5_render_seo_meta')) {
             if ($image !== '') {
                 $jsonLd['image'] = [$image];
             }
-            if (isset($archive->author->screenName)) {
+            if ($authorName !== '') {
                 $jsonLd['author'] = [
                     '@type' => 'Person',
-                    'name'  => (string)$archive->author->screenName,
+                    'name'  => $authorName,
                 ];
             }
         } elseif ($isIndex) {

@@ -14,7 +14,8 @@
     <div class="tt5-written-by">
         <span><?php _e('由'); ?></span>
         <a itemprop="author" href="<?php $this->author->permalink(); ?>" rel="author"><?php $this->author(); ?></a>
-        <?php if (!empty($this->categories)): ?>
+        <?php $tt5Categories = $this->categories; ?>
+        <?php if (!empty($tt5Categories)): ?>
             <span><?php _e('发布于'); ?></span>
             <span><?php $this->category('、'); ?></span>
         <?php endif; ?>
@@ -26,7 +27,8 @@
         <?php $this->content(); ?>
     </div>
 
-    <?php if (!empty($this->tags)): ?>
+    <?php $tt5Tags = $this->tags; ?>
+    <?php if (!empty($tt5Tags)): ?>
         <div class="tt5-post-tags" itemprop="keywords" aria-label="<?php _e('文章标签'); ?>">
             <?php $this->tags('', true, ''); ?>
         </div>

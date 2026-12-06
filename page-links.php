@@ -7,7 +7,8 @@
 if (!defined('__TYPECHO_ROOT_DIR__')) exit;
 $this->need('header.php');
 
-$rawLinks = isset($this->fields->links) ? (string)$this->fields->links : '';
+$tt5Fields = $this->fields;
+$rawLinks = ($tt5Fields && $tt5Fields->links !== null) ? (string)$tt5Fields->links : '';
 $friendLinks = tt5_parse_friend_links($rawLinks);
 ?>
 

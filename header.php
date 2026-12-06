@@ -30,7 +30,7 @@ while ($tt5Pages->next()) {
     <link rel="stylesheet" href="<?php $this->options->themeUrl('style.css'); ?>">
     <?php if ($enableSeoMeta): ?>
         <?php $this->header('social=0'); ?>
-        <?php tt5_render_seo_meta($this); ?>
+        <?php tt5_render_seo_meta($this, $this->options); ?>
     <?php else: ?>
         <?php $this->header(); ?>
     <?php endif; ?>
@@ -38,7 +38,7 @@ while ($tt5Pages->next()) {
         <style id="tt5-custom-css"><?php echo $customCss; ?></style>
     <?php endif; ?>
 </head>
-<body class="<?php echo tt5_escape(tt5_get_body_classes($this)); ?>">
+<body class="<?php echo tt5_escape(tt5_get_body_classes($this, $this->options)); ?>">
 <a class="skip-link screen-reader-text" href="#tt5-main"><?php _e('跳至正文'); ?></a>
 
 <div class="tt5-site-shell">

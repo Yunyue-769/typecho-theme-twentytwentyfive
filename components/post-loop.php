@@ -56,7 +56,7 @@ $displayMode = isset($this->options->postDisplayMode) ? (string)$this->options->
                     </h2>
 
                     <div class="tt5-post-list__excerpt" itemprop="articleBody">
-                        <?php if (!empty($this->hidden)): ?>
+                        <?php if ($this->hidden): ?>
                             <?php $this->content(); ?>
                         <?php elseif ($displayMode === 'more'): ?>
                             <?php $this->content(_t('阅读剩余部分')); ?>

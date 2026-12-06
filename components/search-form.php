@@ -1,7 +1,9 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
 <?php
 $searchId = isset($tt5SearchId) ? (string)$tt5SearchId : 'tt5-search-input';
-$searchValue = $this->is('search') ? tt5_escape($this->archiveTitle) : '';
+$searchValue = $this->is('search') && method_exists($this, 'getArchiveTitle')
+    ? tt5_escape((string)$this->getArchiveTitle())
+    : '';
 ?>
 <form class="tt5-search-form" method="post" action="<?php $this->options->siteUrl(); ?>" role="search">
     <label for="<?php echo tt5_escape($searchId); ?>" class="screen-reader-text"><?php _e('搜索'); ?></label>
