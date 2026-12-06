@@ -1,0 +1,49 @@
+<?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
+<?php $this->need('header.php'); ?>
+<?php $cover = tt5_get_cover($this, $this->options); ?>
+
+<article class="tt5-constrained tt5-single-article" itemscope itemtype="http://schema.org/BlogPosting">
+    <h1 class="tt5-single-title" itemprop="name headline"><?php $this->title(); ?></h1>
+
+    <?php if ($cover !== ''): ?>
+        <figure class="tt5-single-cover">
+            <img src="<?php echo tt5_escape($cover); ?>" alt="<?php echo tt5_escape($this->title); ?>">
+        </figure>
+    <?php endif; ?>
+
+    <div class="tt5-written-by">
+        <span><?php _e('由'); ?></span>
+        <a itemprop="author" href="<?php $this->author->permalink(); ?>" rel="author"><?php $this->author(); ?></a>
+        <?php if (!empty($this->categories)): ?>
+            <span><?php _e('发布于'); ?></span>
+            <span><?php $this->category('、'); ?></span>
+        <?php endif; ?>
+        <span aria-hidden="true">&middot;</span>
+        <time datetime="<?php $this->date('c'); ?>" itemprop="datePublished"><?php $this->date(); ?></time>
+    </div>
+
+    <div class="tt5-entry-content" itemprop="articleBody">
+        <?php $this->content(); ?>
+    </div>
+
+    <?php if (!empty($this->tags)): ?>
+        <div class="tt5-post-tags" itemprop="keywords" aria-label="<?php _e('文章标签'); ?>">
+            <?php $this->tags('', true, ''); ?>
+        </div>
+    <?php endif; ?>
+</article>
+
+<div class="tt5-alignwide tt5-post-nav-wrap">
+    <nav class="tt5-post-nav" aria-label="<?php _e('文章导航'); ?>">
+        <div class="tt5-post-nav__prev"><?php $this->thePrev('← %s', ''); ?></div>
+        <div class="tt5-post-nav__next"><?php $this->theNext('%s →', ''); ?></div>
+    </nav>
+</div>
+
+<div class="tt5-constrained">
+    <?php $this->need('comments.php'); ?>
+</div>
+
+<?php $this->need('components/more-posts.php'); ?>
+
+<?php $this->need('footer.php'); ?>

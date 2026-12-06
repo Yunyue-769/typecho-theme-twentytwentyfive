@@ -1,0 +1,33 @@
+GNU GENERAL PUBLIC LICENSE
+Version 2, June 1991 (or later)
+
+Twenty Twenty-Five for Typecho
+Ported and adapted from the WordPress Twenty Twenty-Five theme
+(Copyright (C) 2024 WordPress.org and contributors).
+
+This program is free software; you can redistribute it and/or modify
+it under the terms of the GNU General Public License as published by
+the Free Software Foundation; either version 2 of the License, or
+(at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU General Public License for more details:
+https://www.gnu.org/licenses/gpl-2.0.html
+
+----------------------------------------------------------------------
+Third-Party Assets Attribution:
+
+1. Manrope Variable Font (assets/fonts/manrope/Manrope-VariableFont_wght.woff2)
+   Copyright (c) 2018 The Manrope Project Authors
+   License: SIL Open Font License 1.1 (https://opensource.org/licenses/OFL-1.1)
+
+2. Fira Code Variable Font (assets/fonts/fira-code/FiraCode-VariableFont_wght.woff2)
+   Copyright (c) 2014 The Fira Code Project Authors
+   License: SIL Open Font License 1.1 (https://opensource.org/licenses/OFL-1.1)
+
+3. 404 Image (assets/images/404-image.webp)
+   "Small totara tree on ridge above Long Point, Porirua Harbour" by Leslie Adkin
+   License: CC0 1.0 Universal Public Domain Dedication
+   (https://creativecommons.org/publicdomain/zero/1.0/)
