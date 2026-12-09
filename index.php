@@ -4,7 +4,7 @@
  *
  * @package Twenty Twenty-Five
  * @author Typecho Port
- * @version 1.0.1
+ * @version 1.0.2
  * @link https://github.com/Yunyue-769/typecho-theme-twentytwentyfive
  */
 

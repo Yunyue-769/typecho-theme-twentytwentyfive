@@ -9,7 +9,7 @@ A faithful Typecho 1.2+ port of WordPress default theme **Twenty Twenty-Five**.
 
 ![Typecho](https://img.shields.io/badge/Typecho-1.2%2B-333333?style=flat-square)
 ![PHP](https://img.shields.io/badge/PHP-7.4%2B-777BB4?style=flat-square)
-![Version](https://img.shields.io/badge/Version-1.0.1-111111?style=flat-square)
+![Version](https://img.shields.io/badge/Version-1.0.2-111111?style=flat-square)
 ![License](https://img.shields.io/badge/License-GPL--2.0--or--later-blue?style=flat-square)
 
 ![Preview](./screenshot.png)

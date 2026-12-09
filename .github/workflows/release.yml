@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: 'Release tag (e.g. v1.0.1)'
+        description: 'Release tag (e.g. v1.0.2)'
         required: false
         default: ''
 
@@ -75,38 +75,83 @@ jobs:
           digest = sha256.hexdigest()
           print(f"Packaged {len(names)} files into {zip_name} ({size} bytes), SHA256={digest}")
 
-          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-              out.write(f"size={size}\n")
-              out.write(f"sha256={digest}\n")
+      - name: Generate release notes
+        shell: python3 {0}
+        env:
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          import os
+          import re
+          import subprocess
+
+          tag = os.environ["TAG"]
+          tag_body = subprocess.check_output(
+              ["git", "tag", "-l", "--format=%(contents)", tag],
+              text=True,
+          ).strip()
+
+          if "### " in tag_body:
+              notes = tag_body + "\n"
+          else:
+              prev_tag = ""
+              try:
+                  prev_tag = subprocess.check_output(
+                      ["git", "describe", "--tags", "--abbrev=0", f"{tag}^"],
+                      text=True,
+                      stderr=subprocess.DEVNULL,
+                  ).strip()
+              except subprocess.CalledProcessError:
+                  prev_tag = ""
+
+              rev_range = f"{prev_tag}..{tag}" if prev_tag else tag
+              subjects = [
+                  s.strip()
+                  for s in subprocess.check_output(
+                      ["git", "log", rev_range, "--pretty=format:%s"],
+                      text=True,
+                  ).splitlines()
+                  if s.strip()
+              ]
+
+              features, fixes, improvements = [], [], []
+              for subj in subjects:
+                  m = re.match(r"^(feat|fix|docs|style|refactor|perf|chore)(?:\([^)]*\))?:\s*(.+)$", subj, re.I)
+                  if m:
+                      kind = m.group(1).lower()
+                      msg = m.group(2).strip()
+                      if kind == "feat":
+                          features.append(msg)
+                      elif kind == "fix":
+                          fixes.append(msg)
+                      elif not msg.lower().startswith("release "):
+                          improvements.append(msg)
+                  else:
+                      improvements.append(subj)
+
+              sections = []
+              if features:
+                  sections.append("### ✨ 新增 | Features\n\n" + "\n".join(f"- {x}" for x in features))
+              if fixes:
+                  sections.append("### 🐛 修复 | Bug Fixes\n\n" + "\n".join(f"- {x}" for x in fixes))
+              if improvements:
+                  sections.append("### 🔧 优化 | Improvements\n\n" + "\n".join(f"- {x}" for x in improvements))
+
+              notes = ("\n\n".join(sections) if sections else f"- {tag}") + "\n"
+
+          with open("release-notes.md", "w", encoding="utf-8") as f:
+              f.write(notes)
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.meta.outputs.tag }}
           ZIP_NAME: ${{ steps.meta.outputs.zip_name }}
-          ZIP_SIZE: ${{ steps.pkg.outputs.size }}
-          ZIP_SHA256: ${{ steps.pkg.outputs.sha256 }}
         run: |
-          cat > release-notes.md <<EOF
-          ## Twenty Twenty-Five for Typecho ${TAG}
-
-          > [!NOTE]
-          > **AI 辅助生成声明 / AI-Generated Notice**：本主题模板、样式、交互脚本与文档由 AI（Antigravity）辅助生成并经过静态审计与预览验证，建议在正式站点启用前先在 Typecho 1.2+ 测试环境核验。
-
-          ### 安装方式 / Installation
-          1. 下载下方 \`${ZIP_NAME}\` 并解压，确保目录名为 \`twentytwentyfive/\`。
-          2. 上传至 Typecho 站点的 \`usr/themes/\` 目录并在后台「外观」启用即可。
-
-          ### 校验信息 / Asset Verification
-          - File: \`${ZIP_NAME}\` (${ZIP_SIZE} bytes)
-          - SHA-256: \`${ZIP_SHA256}\`
-          EOF
-
           if gh release view "${TAG}" >/dev/null 2>&1; then
             gh release upload "${TAG}" "${ZIP_NAME}" --clobber
-            gh release edit "${TAG}" --notes-file release-notes.md
+            gh release edit "${TAG}" --title "${TAG}" --notes-file release-notes.md
           else
             gh release create "${TAG}" "${ZIP_NAME}" \
-              --title "${TAG} - Twenty Twenty-Five for Typecho" \
+              --title "${TAG}" \
               --notes-file release-notes.md
           fi
