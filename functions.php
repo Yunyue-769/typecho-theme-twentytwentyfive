@@ -221,6 +221,18 @@ if (!function_exists('themeConfig')) {
             null
         );
         $form->addInput($enableSmoothNav);
+
+        $enableLightbox = new \Typecho\Widget\Helper\Form\Element\Radio(
+            'enableLightbox',
+            [
+                '1' => _t('开启'),
+                '0' => _t('关闭'),
+            ],
+            '1',
+            _t('图片灯箱'),
+            null
+        );
+        $form->addInput($enableLightbox);
     }
 }
 
@@ -233,6 +245,29 @@ if (!function_exists('themeFields')) {
      */
     function themeFields($layout)
     {
+        $postFormat = new \Typecho\Widget\Helper\Form\Element\Select(
+            'postFormat',
+            [
+                'standard' => _t('标准文章 (Standard)'),
+                'link'     => _t('收藏链接 (Link)'),
+                'quote'    => _t('短句摘录 (Quote)'),
+                'aside'    => _t('随手记 (Aside)'),
+            ],
+            'standard',
+            _t('文章形式'),
+            _t('仅文章生效，控制首页卡片样式')
+        );
+        $layout->addItem($postFormat);
+
+        $linkUrl = new \Typecho\Widget\Helper\Form\Element\Text(
+            'linkUrl',
+            null,
+            null,
+            _t('收藏链接地址'),
+            _t('仅“收藏链接”生效，留空自动取正文首链')
+        );
+        $layout->addItem($linkUrl);
+
         $cover = new \Typecho\Widget\Helper\Form\Element\Text(
             'cover',
             null,
@@ -395,6 +430,10 @@ if (!function_exists('tt5_get_body_classes')) {
             $classes[] = 'tt5-smooth-nav';
         }
 
+        if (!isset($options->enableLightbox) || (string)$options->enableLightbox !== '0') {
+            $classes[] = 'tt5-lightbox-enabled';
+        }
+
         if ($archive->is('index')) {
             $classes[] = 'tt5-is-home';
         } elseif ($archive->is('post')) {
@@ -475,6 +514,75 @@ if (!function_exists('tt5_get_cover')) {
             }
         } catch (\Throwable $e) {
             // Ignore attachment lookup issues gracefully
+        }
+
+        return '';
+    }
+}
+
+if (!function_exists('tt5_get_post_format')) {
+    /**
+     * Resolve validated post format slug ('standard', 'link', 'quote', or 'aside').
+     *
+     * @param \Widget\Archive $archive
+     * @return string
+     */
+    function tt5_get_post_format($archive): string
+    {
+        $allowed = ['standard', 'link', 'quote', 'aside'];
+        $fields = $archive->fields;
+        $val = ($fields && $fields->postFormat !== null) ? strtolower(trim((string)$fields->postFormat)) : 'standard';
+        return in_array($val, $allowed, true) ? $val : 'standard';
+    }
+}
+
+if (!function_exists('tt5_get_post_format_label')) {
+    /**
+     * Return Chinese display label for a non-standard post format.
+     *
+     * @param string $format
+     * @return string
+     */
+    function tt5_get_post_format_label(string $format): string
+    {
+        $labels = [
+            'link'  => _t('收藏链接'),
+            'quote' => _t('短句摘录'),
+            'aside' => _t('随手记'),
+        ];
+        return $labels[$format] ?? '';
+    }
+}
+
+if (!function_exists('tt5_get_format_link')) {
+    /**
+     * Resolve target URL for a 'link' post format (custom field linkUrl or first body anchor).
+     * Returns empty string on password-protected posts.
+     *
+     * @param \Widget\Archive $archive
+     * @return string
+     */
+    function tt5_get_format_link($archive): string
+    {
+        if ($archive->hidden) {
+            return '';
+        }
+
+        $fields = $archive->fields;
+        if ($fields && $fields->linkUrl !== null) {
+            $safeField = tt5_safe_url((string)$fields->linkUrl);
+            if ($safeField !== '') {
+                return $safeField;
+            }
+        }
+
+        $content = (string)$archive->content;
+        if ($content !== '' && preg_match('/<a[^>]+href\s*=\s*(["\'])(.*?)\1/is', $content, $match)) {
+            $candidate = html_entity_decode($match[2], ENT_QUOTES, 'UTF-8');
+            $safeHref = tt5_safe_url($candidate);
+            if ($safeHref !== '') {
+                return $safeHref;
+            }
         }
 
         return '';

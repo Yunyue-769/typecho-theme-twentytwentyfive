@@ -1,6 +1,11 @@
 <?php if (!defined('__TYPECHO_ROOT_DIR__')) exit; ?>
-<?php $this->need('header.php'); ?>
-<?php $cover = tt5_get_cover($this, $this->options); ?>
+<?php
+$this->need('header.php');
+$cover = tt5_get_cover($this, $this->options);
+$postFormat = $this->hidden ? 'standard' : tt5_get_post_format($this);
+$formatLabel = tt5_get_post_format_label($postFormat);
+$formatLink = ($postFormat === 'link') ? tt5_get_format_link($this) : '';
+?>
 
 <article class="tt5-constrained tt5-single-article" itemscope itemtype="http://schema.org/BlogPosting">
     <h1 class="tt5-single-title" itemprop="name headline"><?php $this->title(); ?></h1>
@@ -12,6 +17,9 @@
     <?php endif; ?>
 
     <div class="tt5-written-by">
+        <?php if ($formatLabel !== ''): ?>
+            <span class="tt5-format-badge"><?php echo tt5_escape($formatLabel); ?></span>
+        <?php endif; ?>
         <span><?php _e('由'); ?></span>
         <a itemprop="author" href="<?php $this->author->permalink(); ?>" rel="author"><?php $this->author(); ?></a>
         <?php $tt5Categories = $this->categories; ?>
@@ -22,6 +30,13 @@
         <span aria-hidden="true">&middot;</span>
         <time datetime="<?php $this->date('c'); ?>" itemprop="datePublished"><?php $this->date(); ?></time>
     </div>
+
+    <?php if ($formatLink !== ''): ?>
+        <div class="tt5-format-card tt5-format-card--link tt5-format-card--inline">
+            <span class="tt5-format-badge"><?php _e('收藏链接'); ?></span>
+            <a class="tt5-format-card__ext" href="<?php echo tt5_escape($formatLink); ?>" target="_blank" rel="noopener noreferrer"><?php echo tt5_escape($formatLink); ?> ↗</a>
+        </div>
+    <?php endif; ?>
 
     <div class="tt5-entry-content" itemprop="articleBody">
         <?php $this->content(); ?>

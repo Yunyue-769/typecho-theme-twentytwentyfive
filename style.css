@@ -97,6 +97,9 @@ body {
   --tt5-code-bg: var(--wp--preset--color--accent-5);
   --tt5-code-text: var(--wp--preset--color--contrast);
 
+  --tt5-format-link-bg: var(--wp--preset--color--accent-1);
+  --tt5-format-link-text: var(--wp--preset--color--contrast);
+
   --tt5-btn-bg: var(--wp--preset--color--contrast);
   --tt5-btn-text: var(--wp--preset--color--base);
   --tt5-btn-bg-hover: color-mix(in srgb, var(--wp--preset--color--contrast) 85%, transparent);
@@ -211,6 +214,7 @@ body.tt5-style-sunrise {
   --wp--preset--color--accent-6: rgba(219, 154, 177, 0.2);
   --tt5-body-font: var(--wp--preset--font-family--serif);
   --tt5-heading-font: var(--wp--preset--font-family--serif);
+  --tt5-format-link-text: var(--wp--preset--color--base);
 }
 
 body.tt5-style-midnight {
@@ -236,6 +240,7 @@ body.tt5-style-midnight {
   --tt5-site-title-transform: uppercase;
   --tt5-code-bg: var(--wp--preset--color--accent-2);
   --tt5-code-text: var(--wp--preset--color--contrast);
+  --tt5-format-link-bg: var(--wp--preset--color--accent-2);
   --tt5-btn-radius: 0px;
   --tt5-btn-padding: 1rem 1.25rem;
   --tt5-btn-font: var(--wp--preset--font-family--serif);
@@ -1901,7 +1906,9 @@ body.tt5-smooth-nav .tt5-footer {
 @media (prefers-reduced-motion: reduce) {
   .tt5-mobile-drawer,
   .tt5-mobile-drawer__list li,
-  .tt5-mobile-drawer__search {
+  .tt5-mobile-drawer__search,
+  .tt5-lightbox,
+  .tt5-lightbox__dialog {
     transition: none !important;
     transform: none !important;
   }
@@ -1910,5 +1917,325 @@ body.tt5-smooth-nav .tt5-footer {
   ::view-transition-new(tt5-main),
   ::view-transition-group(*) {
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   21. Post Format Cards (standard / link / quote / aside)
+   ========================================================================== */
+
+.tt5-post-list__item--format {
+  padding-top: var(--wp--preset--spacing--40);
+  padding-bottom: var(--wp--preset--spacing--40);
+}
+
+.tt5-format-badge {
+  display: inline-block;
+  padding: 0.12rem 0.55rem;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.5;
+  opacity: 0.82;
+}
+
+.tt5-format-card {
+  padding: var(--wp--preset--spacing--40);
+  border-radius: 0;
+}
+
+.tt5-format-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: var(--wp--preset--spacing--30);
+}
+
+.tt5-format-card__date {
+  font-size: var(--wp--preset--font-size--small);
+  text-decoration: none;
+  opacity: 0.8;
+}
+
+.tt5-format-card__date:hover {
+  text-decoration: underline;
+}
+
+.tt5-format-card__title {
+  font-size: var(--wp--preset--font-size--large);
+  font-weight: 700;
+  line-height: 1.3;
+  margin-bottom: 0.75rem;
+}
+
+.tt5-format-card__title a {
+  text-decoration: none;
+}
+
+.tt5-format-card__title a:hover {
+  text-decoration: underline;
+}
+
+.tt5-format-card__excerpt {
+  font-size: var(--wp--preset--font-size--medium);
+  line-height: 1.6;
+}
+
+.tt5-format-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+  margin-top: var(--wp--preset--spacing--30);
+  font-size: var(--wp--preset--font-size--small);
+}
+
+.tt5-format-card__ext {
+  font-weight: 500;
+  word-break: break-all;
+}
+
+.tt5-format-card__detail {
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+.tt5-format-card__detail:hover {
+  text-decoration: underline;
+}
+
+/* Link format (is-style-section-3 inspired) */
+.tt5-format-card--link {
+  background-color: var(--tt5-format-link-bg);
+  color: var(--tt5-format-link-text);
+}
+
+.tt5-format-card--link .tt5-format-card__title,
+.tt5-format-card--link h1,
+.tt5-format-card--link h2 {
+  color: var(--tt5-format-link-text);
+}
+
+.tt5-format-card--inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.25rem;
+  margin-bottom: var(--wp--preset--spacing--40);
+  padding: var(--wp--preset--spacing--30) var(--wp--preset--spacing--40);
+}
+
+/* Quote format */
+.tt5-format-card--quote {
+  background-color: var(--tt5-code-bg);
+  border-left: 2px solid var(--tt5-heading-color);
+}
+
+.tt5-format-quote__body {
+  font-size: var(--wp--preset--font-size--large);
+  font-weight: 300;
+  line-height: 1.5;
+  color: var(--tt5-heading-color);
+}
+
+.tt5-format-quote__body blockquote {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: inherit;
+}
+
+.tt5-format-quote__body p + p {
+  margin-top: 0.75rem;
+}
+
+.tt5-format-quote__cite {
+  text-decoration: none;
+  color: var(--wp--preset--color--accent-4);
+}
+
+.tt5-format-quote__cite:hover {
+  text-decoration: underline;
+}
+
+/* Aside format (is-style-section-1 inspired) */
+.tt5-format-card--aside {
+  background-color: var(--tt5-code-bg);
+  border: 1px solid var(--wp--preset--color--accent-6);
+}
+
+.tt5-format-aside__body {
+  font-size: var(--wp--preset--font-size--medium);
+  line-height: 1.65;
+}
+
+/* ==========================================================================
+   22. Native Image Lightbox
+   ========================================================================== */
+
+body.tt5-lightbox-open {
+  overflow: hidden;
+}
+
+body.tt5-lightbox-enabled .tt5-entry-content img:not(.emoji),
+body.tt5-lightbox-enabled .tt5-single-cover img,
+body.tt5-lightbox-enabled .tt5-photo-card__img {
+  cursor: zoom-in;
+}
+
+.tt5-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--wp--preset--spacing--40);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0s linear 0.2s;
+}
+
+.tt5-lightbox.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 0.22s ease, visibility 0s linear 0s;
+}
+
+.tt5-lightbox__backdrop {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(17, 17, 17, 0.9);
+  backdrop-filter: blur(4px);
+}
+
+.tt5-lightbox__dialog {
+  position: relative;
+  z-index: 1;
+  width: min(92vw, 1240px);
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  color: #FFFFFF;
+  transform: scale(0.97);
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tt5-lightbox.is-open .tt5-lightbox__dialog {
+  transform: scale(1);
+}
+
+.tt5-lightbox__stage {
+  position: relative;
+  width: 100%;
+  text-align: center;
+}
+
+.tt5-lightbox__img {
+  display: block;
+  margin-inline: auto;
+  max-width: 100%;
+  max-height: 78vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 2px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+}
+
+.tt5-lightbox__img.is-fluid-svg {
+  width: min(86vw, 960px);
+}
+
+.tt5-lightbox__close,
+.tt5-lightbox__nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 50%;
+  background: rgba(17, 17, 17, 0.65);
+  color: #FFFFFF;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.tt5-lightbox__close:hover,
+.tt5-lightbox__nav:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.6);
+}
+
+.tt5-lightbox__close {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  z-index: 2;
+}
+
+.tt5-lightbox__nav {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+}
+
+.tt5-lightbox__nav--prev {
+  left: 20px;
+}
+
+.tt5-lightbox__nav--next {
+  right: 20px;
+}
+
+.tt5-lightbox__nav[hidden] {
+  display: none;
+}
+
+.tt5-lightbox__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem 1.25rem;
+  font-size: var(--wp--preset--font-size--small);
+  color: rgba(255, 255, 255, 0.85);
+  text-align: center;
+}
+
+.tt5-lightbox__meta {
+  opacity: 0.65;
+}
+
+.tt5-lightbox__post-link {
+  color: #FFFFFF;
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .tt5-lightbox {
+    padding: 16px;
+  }
+
+  .tt5-lightbox__img {
+    max-width: 92vw;
+    max-height: 74vh;
+  }
+
+  .tt5-lightbox__nav {
+    top: auto;
+    bottom: 20px;
+    transform: none;
   }
 }

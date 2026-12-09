@@ -367,11 +367,177 @@
     );
   }
 
+  function initLightbox() {
+    if (!document.body || !document.body.classList.contains('tt5-lightbox-enabled')) return;
+
+    var candidates = document.querySelectorAll(
+      '.tt5-single-cover img, .tt5-entry-content img, .tt5-photo-grid .tt5-photo-card__img'
+    );
+    var items = [];
+    var imageHrefRe = /\.(jpe?g|png|gif|webp|avif|svg)(\?.*)?$/i;
+
+    for (var i = 0; i < candidates.length; i++) {
+      var img = candidates[i];
+      if (!img.getAttribute('src') || img.classList.contains('emoji')) continue;
+      if (img.closest('.tt5-comment__avatar')) continue;
+
+      var photoCardLink = img.closest('a.tt5-photo-card__link');
+      var wrapLink = img.closest('a[href]');
+      var postUrl = '';
+      var triggerEl = img;
+
+      if (photoCardLink) {
+        postUrl = photoCardLink.getAttribute('href') || '';
+        triggerEl = photoCardLink;
+      } else if (wrapLink) {
+        var href = wrapLink.getAttribute('href') || '';
+        if (!imageHrefRe.test(href) && href.indexOf('data:image/') !== 0) {
+          continue;
+        }
+        triggerEl = wrapLink;
+      }
+
+      var index = items.length;
+      items.push({
+        src: img.currentSrc || img.getAttribute('src'),
+        alt: img.getAttribute('alt') || '',
+        postUrl: postUrl,
+        trigger: triggerEl
+      });
+
+      (function (idx, target) {
+        target.addEventListener('click', function (event) {
+          event.preventDefault();
+          openAt(idx, target);
+        });
+      })(index, triggerEl);
+    }
+
+    if (!items.length) return;
+
+    var root = null;
+    var imgEl = null;
+    var captionEl = null;
+    var countEl = null;
+    var postLinkEl = null;
+    var prevBtn = null;
+    var nextBtn = null;
+    var closeBtn = null;
+    var currentIndex = 0;
+    var lastFocus = null;
+
+    function buildLightbox() {
+      root = document.createElement('div');
+      root.id = 'tt5-lightbox';
+      root.className = 'tt5-lightbox';
+      root.setAttribute('role', 'dialog');
+      root.setAttribute('aria-modal', 'true');
+      root.setAttribute('aria-hidden', 'true');
+      root.setAttribute('aria-label', '图片预览');
+      root.innerHTML =
+        '<div class="tt5-lightbox__backdrop" data-tt5-lb-close></div>' +
+        '<button type="button" class="tt5-lightbox__close" data-tt5-lb-close aria-label="关闭预览">' +
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>' +
+        '</button>' +
+        '<button type="button" class="tt5-lightbox__nav tt5-lightbox__nav--prev" data-tt5-lb-prev aria-label="上一张">&#8592;</button>' +
+        '<button type="button" class="tt5-lightbox__nav tt5-lightbox__nav--next" data-tt5-lb-next aria-label="下一张">&#8594;</button>' +
+        '<div class="tt5-lightbox__dialog">' +
+        '<div class="tt5-lightbox__stage"><img class="tt5-lightbox__img" src="" alt=""></div>' +
+        '<div class="tt5-lightbox__bar">' +
+        '<span class="tt5-lightbox__caption"></span>' +
+        '<span class="tt5-lightbox__meta"></span>' +
+        '<a class="tt5-lightbox__post-link" href="#" hidden>查看文章 →</a>' +
+        '</div>' +
+        '</div>';
+
+      document.body.appendChild(root);
+      imgEl = root.querySelector('.tt5-lightbox__img');
+      captionEl = root.querySelector('.tt5-lightbox__caption');
+      countEl = root.querySelector('.tt5-lightbox__meta');
+      postLinkEl = root.querySelector('.tt5-lightbox__post-link');
+      prevBtn = root.querySelector('[data-tt5-lb-prev]');
+      nextBtn = root.querySelector('[data-tt5-lb-next]');
+      closeBtn = root.querySelector('.tt5-lightbox__close');
+
+      imgEl.addEventListener('load', function () {
+        var rect = imgEl.getBoundingClientRect();
+        if (rect.width < 2 || /\.svg(\?|$)/i.test(imgEl.src) || imgEl.src.indexOf('data:image/svg+xml') === 0) {
+          imgEl.classList.add('is-fluid-svg');
+        }
+      });
+
+      root.addEventListener('click', function (event) {
+        if (event.target.closest('[data-tt5-lb-close]')) {
+          closeBox();
+        } else if (event.target.closest('[data-tt5-lb-prev]')) {
+          showItem(currentIndex - 1);
+        } else if (event.target.closest('[data-tt5-lb-next]')) {
+          showItem(currentIndex + 1);
+        }
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (!root.classList.contains('is-open')) return;
+        if (event.key === 'Escape') {
+          closeBox();
+        } else if (event.key === 'ArrowLeft' && items.length > 1) {
+          showItem(currentIndex - 1);
+        } else if (event.key === 'ArrowRight' && items.length > 1) {
+          showItem(currentIndex + 1);
+        }
+      });
+    }
+
+    function showItem(idx) {
+      currentIndex = (idx + items.length) % items.length;
+      var item = items[currentIndex];
+      imgEl.classList.remove('is-fluid-svg');
+      imgEl.src = item.src;
+      imgEl.alt = item.alt;
+      if (item.src.indexOf('data:image/svg+xml') === 0 || /\.svg(\?|$)/i.test(item.src)) {
+        imgEl.classList.add('is-fluid-svg');
+      }
+      captionEl.textContent = item.alt;
+      captionEl.hidden = !item.alt;
+      countEl.textContent = items.length > 1 ? (currentIndex + 1) + ' / ' + items.length : '';
+      countEl.hidden = items.length <= 1;
+      prevBtn.hidden = items.length <= 1;
+      nextBtn.hidden = items.length <= 1;
+      if (item.postUrl) {
+        postLinkEl.href = item.postUrl;
+        postLinkEl.hidden = false;
+      } else {
+        postLinkEl.hidden = true;
+      }
+    }
+
+    function openAt(idx, trigger) {
+      if (!root) buildLightbox();
+      lastFocus = trigger || document.activeElement;
+      showItem(idx);
+      root.classList.add('is-open');
+      root.setAttribute('aria-hidden', 'false');
+      document.body.classList.add('tt5-lightbox-open');
+      if (closeBtn) closeBtn.focus();
+    }
+
+    function closeBox() {
+      if (!root) return;
+      root.classList.remove('is-open');
+      root.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('tt5-lightbox-open');
+      if (lastFocus && typeof lastFocus.focus === 'function') {
+        lastFocus.focus();
+      }
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initMobileNav();
     initHeaderSearch();
     wrapArticleTables();
     initComments();
     initLinkPrefetch();
+    initLightbox();
   });
 })();
