@@ -538,9 +538,40 @@
     }
   }
 
+  function initLazyImages() {
+    var imgs = document.querySelectorAll(
+      '.tt5-entry-content img, .tt5-post-cover img, .tt5-single-cover img, .tt5-photo-card__img'
+    );
+    if (!imgs.length) return;
+
+    for (var i = 0; i < imgs.length; i++) {
+      (function (img) {
+        if (!img.hasAttribute('decoding')) {
+          img.decoding = 'async';
+        }
+        if (img.classList.contains('emoji') || img.getAttribute('loading') !== 'lazy' || img.complete) {
+          return;
+        }
+
+        img.classList.add('tt5-img-pending');
+
+        function reveal() {
+          img.classList.remove('tt5-img-pending');
+          img.classList.add('tt5-img-ready');
+        }
+
+        img.addEventListener('load', reveal, { once: true });
+        img.addEventListener('error', function () {
+          img.classList.remove('tt5-img-pending');
+        }, { once: true });
+      })(imgs[i]);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initMobileNav();
     initHeaderSearch();
+    initLazyImages();
     wrapArticleTables();
     initComments();
     initLinkPrefetch();

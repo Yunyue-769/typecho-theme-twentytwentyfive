@@ -13,7 +13,7 @@ $this->need('header.php');
 
     <?php if (trim((string)$this->content) !== ''): ?>
         <div class="tt5-entry-content">
-            <?php $this->content(); ?>
+            <?php tt5_render_content($this, null, true); ?>
         </div>
     <?php endif; ?>
 

@@ -722,7 +722,7 @@ if (!function_exists('tt5_render_comment_avatar')) {
 
         echo '<img class="avatar" src="' . tt5_escape($src) . '"' . $srcset
             . ' alt="' . tt5_escape((string)$comments->author) . '" width="' . $size . '" height="' . $size
-            . '" loading="lazy">';
+            . '" loading="lazy" decoding="async">';
     }
 }
 
@@ -961,6 +961,77 @@ if (!function_exists('tt5_first_char')) {
         }
         $ch = function_exists('mb_substr') ? mb_substr($text, 0, 1, 'UTF-8') : substr($text, 0, 1);
         return function_exists('mb_strtoupper') ? mb_strtoupper($ch, 'UTF-8') : strtoupper($ch);
+    }
+}
+
+if (!function_exists('tt5_enhance_images')) {
+    /**
+     * Inject native lazy-loading and async decoding attributes onto rendered HTML images.
+     *
+     * @param string $html
+     * @param bool $skipFirst
+     * @return string
+     */
+    function tt5_enhance_images(string $html, bool $skipFirst = false): string
+    {
+        if ($html === '' || stripos($html, '<img') === false) {
+            return $html;
+        }
+
+        $imgIndex = 0;
+        $result = preg_replace_callback(
+            '/<img\b[^>]*>/is',
+            static function (array $match) use (&$imgIndex, $skipFirst): string {
+                $tag = $match[0];
+                $isEmoji = (bool)preg_match('/\bclass\s*=\s*(["\'])[^"\']*\bemoji\b[^"\']*\1/i', $tag);
+                $hasLoading = (bool)preg_match('/\bloading\s*=/i', $tag);
+                $hasDecoding = (bool)preg_match('/\bdecoding\s*=/i', $tag);
+
+                $attrs = '';
+                if (!$isEmoji) {
+                    if (!$hasLoading && (!$skipFirst || $imgIndex > 0)) {
+                        $attrs .= ' loading="lazy"';
+                    }
+                    $imgIndex++;
+                }
+                if (!$hasDecoding) {
+                    $attrs .= ' decoding="async"';
+                }
+
+                if ($attrs === '') {
+                    return $tag;
+                }
+
+                $selfClosing = substr($tag, -2) === '/>';
+                $head = rtrim(substr($tag, 0, $selfClosing ? -2 : -1));
+                return $head . $attrs . ($selfClosing ? ' />' : '>');
+            },
+            $html
+        );
+
+        return $result !== null ? $result : $html;
+    }
+}
+
+if (!function_exists('tt5_render_content')) {
+    /**
+     * Output Typecho entry content with image lazy-loading attributes injected.
+     *
+     * @param \Widget\Archive $archive
+     * @param string|null $more
+     * @param bool $skipFirstImage
+     * @return void
+     */
+    function tt5_render_content($archive, ?string $more = null, bool $skipFirstImage = false): void
+    {
+        ob_start();
+        if ($more !== null) {
+            $archive->content($more);
+        } else {
+            $archive->content();
+        }
+        $html = (string)ob_get_clean();
+        echo tt5_enhance_images($html, $skipFirstImage);
     }
 }
 

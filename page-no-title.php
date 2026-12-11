@@ -10,7 +10,7 @@ $this->need('header.php');
 
 <article class="tt5-constrained tt5-single-article" itemscope itemtype="http://schema.org/Article">
     <div class="tt5-entry-content" itemprop="articleBody">
-        <?php $this->content(); ?>
+        <?php tt5_render_content($this, null, true); ?>
     </div>
 </article>
 

@@ -12,7 +12,7 @@ $formatLink = ($postFormat === 'link') ? tt5_get_format_link($this) : '';
 
     <?php if ($cover !== ''): ?>
         <figure class="tt5-single-cover">
-            <img src="<?php echo tt5_escape($cover); ?>" alt="<?php echo tt5_escape($this->title); ?>">
+            <img src="<?php echo tt5_escape($cover); ?>" alt="<?php echo tt5_escape($this->title); ?>" decoding="async">
         </figure>
     <?php endif; ?>
 
@@ -39,7 +39,7 @@ $formatLink = ($postFormat === 'link') ? tt5_get_format_link($this) : '';
     <?php endif; ?>
 
     <div class="tt5-entry-content" itemprop="articleBody">
-        <?php $this->content(); ?>
+        <?php tt5_render_content($this, null, $cover === ''); ?>
     </div>
 
     <?php $tt5Tags = $this->tags; ?>

@@ -17,7 +17,7 @@ $friendLinks = tt5_parse_friend_links($rawLinks);
 
     <?php if (trim((string)$this->content) !== ''): ?>
         <div class="tt5-entry-content" itemprop="description">
-            <?php $this->content(); ?>
+            <?php tt5_render_content($this, null, true); ?>
         </div>
     <?php endif; ?>
 
@@ -34,7 +34,8 @@ $friendLinks = tt5_parse_friend_links($rawLinks);
                                 <img class="tt5-link-card__avatar"
                                      src="<?php echo tt5_escape($link['avatar']); ?>"
                                      alt="<?php echo tt5_escape($link['name']); ?>"
-                                     loading="lazy">
+                                     loading="lazy"
+                                     decoding="async">
                             <?php else: ?>
                                 <span class="tt5-link-card__initial" aria-hidden="true"><?php echo tt5_escape(tt5_first_char($link['name'])); ?></span>
                             <?php endif; ?>

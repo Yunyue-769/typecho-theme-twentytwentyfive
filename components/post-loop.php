@@ -21,13 +21,14 @@ $displayMode = isset($this->options->postDisplayMode) ? (string)$this->options->
             <?php endwhile; ?>
         </div>
     <?php elseif ($layout === 'photo'): ?>
+        <?php $photoIndex = 0; ?>
         <div class="tt5-alignwide tt5-photo-grid">
             <?php while ($this->next()): ?>
                 <?php $cover = tt5_get_cover($this, $this->options); ?>
                 <article class="tt5-photo-card" itemscope itemtype="http://schema.org/BlogPosting">
                     <a class="tt5-photo-card__link" href="<?php $this->permalink(); ?>" aria-label="<?php echo tt5_escape($this->title); ?>">
                         <?php if ($cover !== ''): ?>
-                            <img class="tt5-photo-card__img" src="<?php echo tt5_escape($cover); ?>" alt="<?php echo tt5_escape($this->title); ?>" loading="lazy">
+                            <img class="tt5-photo-card__img" src="<?php echo tt5_escape($cover); ?>" alt="<?php echo tt5_escape($this->title); ?>"<?php if ($photoIndex >= 3): ?> loading="lazy"<?php endif; ?> decoding="async">
                         <?php else: ?>
                             <div class="tt5-photo-card__fallback">
                                 <span class="tt5-photo-card__fallback-title" itemprop="name headline"><?php $this->title(); ?></span>
@@ -36,9 +37,11 @@ $displayMode = isset($this->options->postDisplayMode) ? (string)$this->options->
                         <?php endif; ?>
                     </a>
                 </article>
+                <?php $photoIndex++; ?>
             <?php endwhile; ?>
         </div>
     <?php else: ?>
+        <?php $listIndex = 0; ?>
         <div class="tt5-post-list">
             <?php while ($this->next()): ?>
                 <?php $format = $this->hidden ? 'standard' : tt5_get_post_format($this); ?>
@@ -80,7 +83,7 @@ $displayMode = isset($this->options->postDisplayMode) ? (string)$this->options->
                                 </a>
                             </div>
                             <div class="tt5-format-quote__body" itemprop="articleBody">
-                                <?php $this->content(_t('阅读全文')); ?>
+                                <?php tt5_render_content($this, _t('阅读全文'), $listIndex === 0); ?>
                             </div>
                             <div class="tt5-format-card__foot">
                                 <a class="tt5-format-quote__cite" itemprop="url" href="<?php $this->permalink(); ?>">&mdash; <?php $this->title(); ?></a>
@@ -97,7 +100,7 @@ $displayMode = isset($this->options->postDisplayMode) ? (string)$this->options->
                                 </a>
                             </div>
                             <div class="tt5-entry-content tt5-format-aside__body" itemprop="articleBody">
-                                <?php $this->content(_t('阅读全文')); ?>
+                                <?php tt5_render_content($this, _t('阅读全文'), $listIndex === 0); ?>
                             </div>
                             <div class="tt5-format-card__foot">
                                 <a class="tt5-format-card__detail" itemprop="url" href="<?php $this->permalink(); ?>"><?php $this->title(); ?> &rarr;</a>
@@ -110,7 +113,7 @@ $displayMode = isset($this->options->postDisplayMode) ? (string)$this->options->
                         <?php if ($cover !== ''): ?>
                             <figure class="tt5-post-cover">
                                 <a href="<?php $this->permalink(); ?>" tabindex="-1">
-                                    <img src="<?php echo tt5_escape($cover); ?>" alt="<?php echo tt5_escape($this->title); ?>" loading="lazy">
+                                    <img src="<?php echo tt5_escape($cover); ?>" alt="<?php echo tt5_escape($this->title); ?>"<?php if ($listIndex > 0): ?> loading="lazy"<?php endif; ?> decoding="async">
                                 </a>
                             </figure>
                         <?php endif; ?>
@@ -121,9 +124,9 @@ $displayMode = isset($this->options->postDisplayMode) ? (string)$this->options->
 
                         <div class="tt5-post-list__excerpt" itemprop="articleBody">
                             <?php if ($this->hidden): ?>
-                                <?php $this->content(); ?>
+                                <?php tt5_render_content($this, null, $listIndex === 0 && $cover === ''); ?>
                             <?php elseif ($displayMode === 'more'): ?>
-                                <?php $this->content(_t('阅读剩余部分')); ?>
+                                <?php tt5_render_content($this, _t('阅读剩余部分'), $listIndex === 0 && $cover === ''); ?>
                             <?php else: ?>
                                 <p><?php $this->excerpt(180, '...'); ?></p>
                             <?php endif; ?>
@@ -136,6 +139,7 @@ $displayMode = isset($this->options->postDisplayMode) ? (string)$this->options->
                         </div>
                     </article>
                 <?php endif; ?>
+                <?php $listIndex++; ?>
             <?php endwhile; ?>
         </div>
     <?php endif; ?>

@@ -5,7 +5,8 @@
     <div class="tt5-404__grid">
         <figure class="tt5-404__media">
             <img src="<?php $this->options->themeUrl('assets/images/404-image.webp'); ?>"
-                 alt="<?php _e('山脊上的桃柘罗汉松'); ?>">
+                 alt="<?php _e('山脊上的桃柘罗汉松'); ?>"
+                 decoding="async">
         </figure>
 
         <div class="tt5-404__content">
