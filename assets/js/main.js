@@ -67,15 +67,21 @@
     if (!toggleBtn || !panel) return;
 
     var input = panel.querySelector('input[type="search"], input[name="s"]');
+    var focusTimer = null;
 
     function setOpen(open) {
+      clearTimeout(focusTimer);
       panel.classList.toggle('is-open', open);
       panel.setAttribute('aria-hidden', open ? 'false' : 'true');
       toggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open && input) {
-        setTimeout(function () {
-          input.focus();
-        }, 20);
+        focusTimer = setTimeout(function () {
+          try {
+            input.focus({ preventScroll: true });
+          } catch (e) {
+            input.focus();
+          }
+        }, 40);
       }
     }
 
