@@ -198,6 +198,18 @@ if (!function_exists('themeConfig')) {
         );
         $form->addInput($defaultOgImage->addRule('url', _t('请填写合法的 URL')));
 
+        $enableAutoOgImage = new \Typecho\Widget\Helper\Form\Element\Radio(
+            'enableAutoOgImage',
+            [
+                '1' => _t('开启'),
+                '0' => _t('关闭'),
+            ],
+            '1',
+            _t('无封面自动生成分享图'),
+            _t('无封面且未设默认图时生效（有 GD + 中文字体输出 PNG，否则输出 SVG）')
+        );
+        $form->addInput($enableAutoOgImage);
+
         $enableAjaxComments = new \Typecho\Widget\Helper\Form\Element\Radio(
             'enableAjaxComments',
             [
@@ -753,6 +765,485 @@ if (!function_exists('tt5_clean_text')) {
     }
 }
 
+if (!function_exists('themeInit')) {
+    /**
+     * Handle dynamic social share image requests (?tt5_og=<cid>|home) via Typecho's entry point.
+     *
+     * @param \Widget\Archive $archive
+     * @return void
+     */
+    function themeInit($archive)
+    {
+        if (isset($_GET['tt5_og']) && is_scalar($_GET['tt5_og'])) {
+            tt5_serve_og_image((string)$_GET['tt5_og']);
+        }
+    }
+}
+
+if (!function_exists('tt5_get_og_palette')) {
+    /**
+     * Return colors matching the active Twenty Twenty-Five style variation for OG share images.
+     *
+     * @param object|null $options
+     * @return array{bg: string, fg: string, muted: string, accent1: string, accent2: string, accent3: string, surface: string}
+     */
+    function tt5_get_og_palette($options = null): array
+    {
+        $options = tt5_get_options($options);
+        $variation = tt5_get_style_variation($options);
+        $palettes = [
+            'default'   => ['bg' => '#FFFFFF', 'fg' => '#111111', 'muted' => '#686868', 'accent1' => '#FFEE58', 'accent2' => '#F6CFF4', 'accent3' => '#503AA8', 'surface' => '#FBFAF3'],
+            'evening'   => ['bg' => '#1B1B1B', 'fg' => '#F0F0F0', 'muted' => '#CBCBCB', 'accent1' => '#786D0A', 'accent2' => '#442369', 'accent3' => '#D1D0EA', 'surface' => '#353535'],
+            'noon'      => ['bg' => '#F8F7F5', 'fg' => '#191919', 'muted' => '#5F5F5F', 'accent1' => '#FFFFFF', 'accent2' => '#F5B684', 'accent3' => '#191919', 'surface' => '#F1EEE9'],
+            'dusk'      => ['bg' => '#E2E2E2', 'fg' => '#3B3B3B', 'muted' => '#5F5F5F', 'accent1' => '#F5EDFF', 'accent2' => '#650DD4', 'accent3' => '#191919', 'surface' => '#DBDBDB'],
+            'afternoon' => ['bg' => '#DAE7BD', 'fg' => '#303D10', 'muted' => '#516028', 'accent1' => '#C7F642', 'accent2' => '#EBF6D3', 'accent3' => '#516028', 'surface' => '#EBF6D3'],
+            'twilight'  => ['bg' => '#131313', 'fg' => '#FFFFFF', 'muted' => '#CBCBCB', 'accent1' => '#4B52FF', 'accent2' => '#FF7A5C', 'accent3' => '#FFFFFF', 'surface' => '#252525'],
+            'morning'   => ['bg' => '#DFDCD7', 'fg' => '#191919', 'muted' => '#5F5F5F', 'accent1' => '#7A9BDB', 'accent2' => '#F7E6FF', 'accent3' => '#182949', 'surface' => '#D7D3CC'],
+            'sunrise'   => ['bg' => '#330616', 'fg' => '#FFFFFF', 'muted' => '#DB9AB1', 'accent1' => '#F0FDA6', 'accent2' => '#DB9AB1', 'accent3' => '#C1E4E7', 'surface' => '#4A1628'],
+            'midnight'  => ['bg' => '#4433A6', 'fg' => '#79F3B1', 'muted' => '#79F3B1', 'accent1' => '#5644BC', 'accent2' => '#372696', 'accent3' => '#E8B7FF', 'surface' => '#372696'],
+        ];
+        return $palettes[$variation] ?? $palettes['default'];
+    }
+}
+
+if (!function_exists('tt5_build_og_url')) {
+    /**
+     * Build the dynamic OG share image URL compatible with rewrite and non-rewrite Typecho setups.
+     *
+     * @param string $target 'home' or numeric post/page cid
+     * @param object|null $options
+     * @return string
+     */
+    function tt5_build_og_url(string $target, $options = null): string
+    {
+        $options = tt5_get_options($options);
+        $index = (string)$options->index;
+        if ($index === '') {
+            $index = (string)$options->siteUrl;
+        }
+        $base = rtrim($index, '/');
+        if (!preg_match('/\.php$/i', $base) && strpos($base, '?') === false) {
+            $base .= '/';
+        }
+        $sep = strpos($base, '?') !== false ? '&' : '?';
+        return $base . $sep . 'tt5_og=' . rawurlencode($target);
+    }
+}
+
+if (!function_exists('tt5_xml_escape')) {
+    /**
+     * Escape text safely for XML/SVG output.
+     *
+     * @param string $text
+     * @return string
+     */
+    function tt5_xml_escape(string $text): string
+    {
+        return htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
+    }
+}
+
+if (!function_exists('tt5_wrap_og_text')) {
+    /**
+     * Wrap CJK and Latin text evenly by visual width for 1200x630 share cards.
+     *
+     * @param string $text
+     * @param int $maxUnits
+     * @param int $maxLines
+     * @return array<int, string>
+     */
+    function tt5_wrap_og_text(string $text, int $maxUnits = 28, int $maxLines = 3): array
+    {
+        $clean = trim((string)preg_replace('/\s+/u', ' ', $text));
+        if ($clean === '') {
+            return [];
+        }
+
+        $chars = preg_split('//u', $clean, -1, PREG_SPLIT_NO_EMPTY);
+        if (!is_array($chars)) {
+            return [$clean];
+        }
+
+        $lines = [];
+        $current = '';
+        $units = 0;
+        $truncated = false;
+        $total = count($chars);
+
+        for ($i = 0; $i < $total; $i++) {
+            $ch = $chars[$i];
+            $w = preg_match('/[\x{1100}-\x{11FF}\x{2E80}-\x{A4CF}\x{AC00}-\x{D7AF}\x{F900}-\x{FAFF}\x{FE10}-\x{FE6F}\x{FF00}-\x{FF60}\x{FFE0}-\x{FFE6}]/u', $ch) ? 2 : 1;
+
+            if ($units + $w > $maxUnits && $current !== '') {
+                if (count($lines) + 1 >= $maxLines) {
+                    $truncated = true;
+                    break;
+                }
+
+                // Prefer breaking at the last space for Latin phrases.
+                if ($w === 1 && $ch !== ' ') {
+                    $lastSpace = strrpos($current, ' ');
+                    if ($lastSpace !== false && $lastSpace > 0) {
+                        $lines[] = rtrim(substr($current, 0, $lastSpace));
+                        $current = ltrim(substr($current, $lastSpace + 1)) . $ch;
+                        $units = 0;
+                        $rest = preg_split('//u', $current, -1, PREG_SPLIT_NO_EMPTY);
+                        if (is_array($rest)) {
+                            foreach ($rest as $rc) {
+                                $units += preg_match('/[\x{1100}-\x{11FF}\x{2E80}-\x{A4CF}\x{AC00}-\x{D7AF}\x{F900}-\x{FAFF}\x{FE10}-\x{FE6F}\x{FF00}-\x{FF60}\x{FFE0}-\x{FFE6}]/u', $rc) ? 2 : 1;
+                            }
+                        }
+                        continue;
+                    }
+                }
+
+                $lines[] = rtrim($current);
+                $current = ($ch === ' ') ? '' : $ch;
+                $units = ($ch === ' ') ? 0 : $w;
+                continue;
+            }
+
+            if ($current === '' && $ch === ' ') {
+                continue;
+            }
+            $current .= $ch;
+            $units += $w;
+        }
+
+        if ($current !== '') {
+            if ($truncated) {
+                $lineChars = preg_split('//u', rtrim($current), -1, PREG_SPLIT_NO_EMPTY);
+                if (is_array($lineChars) && count($lineChars) > 1) {
+                    array_pop($lineChars);
+                    $current = rtrim(implode('', $lineChars));
+                }
+                $current .= '…';
+            }
+            $lines[] = rtrim($current);
+        } elseif ($truncated && !empty($lines)) {
+            $lines[count($lines) - 1] = rtrim($lines[count($lines) - 1]) . '…';
+        }
+
+        return $lines;
+    }
+}
+
+if (!function_exists('tt5_find_og_font')) {
+    /**
+     * Locate a local CJK-capable TTF/OTF/TTC font for GD PNG rendering.
+     *
+     * @return string
+     */
+    function tt5_find_og_font(): string
+    {
+        $candidates = [
+            __DIR__ . '/assets/fonts/og-font.ttf',
+            __DIR__ . '/assets/fonts/og-font.otf',
+            __DIR__ . '/assets/fonts/og-font.ttc',
+            '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc',
+            '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc',
+            '/usr/share/fonts/noto-cjk/NotoSansCJK-Bold.ttc',
+            '/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc',
+            '/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc',
+            '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',
+            '/usr/share/fonts/truetype/wqy/wqy-microhei.ttc',
+            '/usr/share/fonts/wqy-zenhei/wqy-zenhei.ttc',
+            '/usr/share/fonts/wqy-microhei/wqy-microhei.ttc',
+            '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf',
+            '/usr/share/fonts/truetype/arphic/uming.ttc',
+            'C:\\Windows\\Fonts\\msyhbd.ttc',
+            'C:\\Windows\\Fonts\\msyh.ttc',
+            'C:\\Windows\\Fonts\\simhei.ttf',
+        ];
+
+        foreach ($candidates as $path) {
+            if (@is_file($path) && @is_readable($path)) {
+                return $path;
+            }
+        }
+
+        return '';
+    }
+}
+
+if (!function_exists('tt5_render_og_svg')) {
+    /**
+     * Build a 1200x630 minimalist Twenty Twenty-Five SVG share card.
+     *
+     * @param array<string, mixed> $data
+     * @param array<string, string> $palette
+     * @return string
+     */
+    function tt5_render_og_svg(array $data, array $palette): string
+    {
+        $titleLines = tt5_wrap_og_text((string)$data['title'], 28, 3);
+        $siteName = (string)$data['site'];
+        $subtitle = (string)$data['subtitle'];
+        $meta = (string)$data['meta'];
+        $domain = (string)$data['domain'];
+
+        $titleCount = count($titleLines);
+        $fontSize = $titleCount <= 1 ? 68 : ($titleCount === 2 ? 58 : 50);
+        $lineHeight = $titleCount <= 1 ? 82 : ($titleCount === 2 ? 76 : 66);
+        $startY = $titleCount === 1 ? 305 : ($titleCount === 2 ? 268 : 236);
+
+        $titleSvg = '';
+        foreach ($titleLines as $idx => $line) {
+            $y = $startY + ($idx * $lineHeight);
+            $titleSvg .= '<text x="84" y="' . $y . '" font-size="' . $fontSize . '" font-weight="600" fill="' . tt5_xml_escape($palette['fg']) . '">' . tt5_xml_escape($line) . '</text>' . "\n";
+        }
+
+        $subtitleSvg = '';
+        if ($subtitle !== '') {
+            $subLines = tt5_wrap_og_text($subtitle, 44, 2);
+            $subStartY = $startY + ($titleCount * $lineHeight) + 22;
+            foreach ($subLines as $idx => $line) {
+                $y = $subStartY + ($idx * 38);
+                $subtitleSvg .= '<text x="84" y="' . $y . '" font-size="26" font-weight="400" fill="' . tt5_xml_escape($palette['muted']) . '">' . tt5_xml_escape($line) . '</text>' . "\n";
+            }
+        }
+
+        $footerLeft = $meta !== '' ? $meta : $domain;
+        $footerRight = ($meta !== '' && $domain !== '') ? $domain : '';
+
+        return '<' . '?xml version="1.0" encoding="UTF-8"?' . '>' . "\n"
+            . '<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-label="' . tt5_xml_escape((string)$data['title']) . '">' . "\n"
+            . '  <style>text{font-family:\'Manrope\',\'PingFang SC\',\'Hiragino Sans GB\',\'Noto Sans CJK SC\',\'Microsoft YaHei\',sans-serif;}</style>' . "\n"
+            . '  <rect width="1200" height="630" fill="' . tt5_xml_escape($palette['bg']) . '"/>' . "\n"
+            . '  <circle cx="1030" cy="180" r="195" fill="' . tt5_xml_escape($palette['accent1']) . '" opacity="0.55"/>' . "\n"
+            . '  <circle cx="945" cy="465" r="145" fill="' . tt5_xml_escape($palette['accent2']) . '" opacity="0.5"/>' . "\n"
+            . '  <rect x="84" y="84" width="44" height="4" fill="' . tt5_xml_escape($palette['accent3']) . '"/>' . "\n"
+            . '  <text x="142" y="96" font-size="26" font-weight="600" fill="' . tt5_xml_escape($palette['fg']) . '">' . tt5_xml_escape($siteName) . '</text>' . "\n"
+            . '  ' . $titleSvg
+            . '  ' . $subtitleSvg
+            . '  <line x1="84" y1="532" x2="1116" y2="532" stroke="' . tt5_xml_escape($palette['muted']) . '" stroke-opacity="0.3" stroke-width="1"/>' . "\n"
+            . '  <text x="84" y="572" font-size="22" font-weight="400" fill="' . tt5_xml_escape($palette['muted']) . '">' . tt5_xml_escape($footerLeft) . '</text>' . "\n"
+            . ($footerRight !== ''
+                ? '  <text x="1116" y="572" font-size="22" font-weight="400" text-anchor="end" fill="' . tt5_xml_escape($palette['muted']) . '">' . tt5_xml_escape($footerRight) . '</text>' . "\n"
+                : '')
+            . '</svg>' . "\n";
+    }
+}
+
+if (!function_exists('tt5_hex_to_rgb')) {
+    /**
+     * Convert a #RRGGBB hex color into [r, g, b].
+     *
+     * @param string $hex
+     * @return array{0: int, 1: int, 2: int}
+     */
+    function tt5_hex_to_rgb(string $hex): array
+    {
+        $h = ltrim(trim($hex), '#');
+        if (strlen($h) !== 6) {
+            return [17, 17, 17];
+        }
+        return [hexdec(substr($h, 0, 2)), hexdec(substr($h, 2, 2)), hexdec(substr($h, 4, 2))];
+    }
+}
+
+if (!function_exists('tt5_render_og_png')) {
+    /**
+     * Render a 1200x630 PNG share card using GD and a local CJK TTF/OTF/TTC font.
+     * Returns raw PNG bytes or null if GD fails to render.
+     *
+     * @param array<string, mixed> $data
+     * @param array<string, string> $palette
+     * @param string $fontPath
+     * @return string|null
+     */
+    function tt5_render_og_png(array $data, array $palette, string $fontPath): ?string
+    {
+        if (!extension_loaded('gd') || !function_exists('imagecreatetruecolor') || !function_exists('imagettftext')) {
+            return null;
+        }
+
+        try {
+            $im = @imagecreatetruecolor(1200, 630);
+            if (!$im) {
+                return null;
+            }
+            imagealphablending($im, true);
+            imagesavealpha($im, false);
+
+            $alloc = static function (string $hex, int $alpha = 0) use ($im): int {
+                [$r, $g, $b] = tt5_hex_to_rgb($hex);
+                return (int)imagecolorallocatealpha($im, $r, $g, $b, $alpha);
+            };
+
+            $bg = $alloc($palette['bg']);
+            $fg = $alloc($palette['fg']);
+            $muted = $alloc($palette['muted']);
+            $mutedLine = $alloc($palette['muted'], 90);
+            $accent1 = $alloc($palette['accent1'], 57);
+            $accent2 = $alloc($palette['accent2'], 64);
+            $accent3 = $alloc($palette['accent3']);
+
+            imagefilledrectangle($im, 0, 0, 1200, 630, $bg);
+            imagefilledellipse($im, 1030, 180, 390, 390, $accent1);
+            imagefilledellipse($im, 945, 465, 290, 290, $accent2);
+            imagefilledrectangle($im, 84, 84, 128, 88, $accent3);
+
+            imagettftext($im, 20, 0, 142, 95, $fg, $fontPath, (string)$data['site']);
+
+            $titleLines = tt5_wrap_og_text((string)$data['title'], 28, 3);
+            $titleCount = count($titleLines);
+            $fontSize = $titleCount <= 1 ? 48 : ($titleCount === 2 ? 42 : 36);
+            $lineHeight = $titleCount <= 1 ? 74 : ($titleCount === 2 ? 68 : 60);
+            $startY = $titleCount === 1 ? 305 : ($titleCount === 2 ? 268 : 238);
+
+            foreach ($titleLines as $idx => $line) {
+                $ok = @imagettftext($im, $fontSize, 0, 84, $startY + ($idx * $lineHeight), $fg, $fontPath, $line);
+                if ($ok === false) {
+                    imagedestroy($im);
+                    return null;
+                }
+            }
+
+            $subtitle = (string)$data['subtitle'];
+            if ($subtitle !== '') {
+                $subLines = tt5_wrap_og_text($subtitle, 44, 2);
+                $subStartY = $startY + ($titleCount * $lineHeight) + 20;
+                foreach ($subLines as $idx => $line) {
+                    imagettftext($im, 19, 0, 84, $subStartY + ($idx * 36), $muted, $fontPath, $line);
+                }
+            }
+
+            imageline($im, 84, 532, 1116, 532, $mutedLine);
+
+            $meta = (string)$data['meta'];
+            $domain = (string)$data['domain'];
+            $footerLeft = $meta !== '' ? $meta : $domain;
+            $footerRight = ($meta !== '' && $domain !== '') ? $domain : '';
+
+            if ($footerLeft !== '') {
+                imagettftext($im, 16, 0, 84, 572, $muted, $fontPath, $footerLeft);
+            }
+            if ($footerRight !== '') {
+                $bbox = imagettfbbox(16, 0, $fontPath, $footerRight);
+                $textWidth = is_array($bbox) ? abs($bbox[2] - $bbox[0]) : 0;
+                imagettftext($im, 16, 0, max(84, 1116 - $textWidth), 572, $muted, $fontPath, $footerRight);
+            }
+
+            ob_start();
+            imagepng($im, null, 6);
+            $bytes = (string)ob_get_clean();
+            imagedestroy($im);
+
+            return $bytes !== '' ? $bytes : null;
+        } catch (\Throwable $e) {
+            if (ob_get_level() > 0) {
+                @ob_end_clean();
+            }
+            return null;
+        }
+    }
+}
+
+if (!function_exists('tt5_serve_og_image')) {
+    /**
+     * Validate request target and stream a cached 1200x630 PNG (or SVG fallback) share card.
+     *
+     * @param string $rawTarget
+     * @return void
+     */
+    function tt5_serve_og_image(string $rawTarget): void
+    {
+        while (ob_get_level() > 0) {
+            @ob_end_clean();
+        }
+
+        $options = tt5_get_options();
+        if (isset($options->enableAutoOgImage) && (string)$options->enableAutoOgImage === '0') {
+            http_response_code(404);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'Not Found';
+            exit;
+        }
+
+        $siteTitle = (string)$options->title;
+        $siteDesc = tt5_clean_text((string)$options->description, 90);
+        $domain = (string)parse_url((string)$options->siteUrl, PHP_URL_HOST);
+
+        if ($rawTarget === 'home') {
+            $data = [
+                'title'    => $siteTitle,
+                'site'     => $domain !== '' ? $domain : 'Twenty Twenty-Five',
+                'subtitle' => $siteDesc,
+                'meta'     => '',
+                'domain'   => $domain,
+            ];
+        } elseif (preg_match('/^\d+$/', $rawTarget)) {
+            $cid = (int)$rawTarget;
+            try {
+                $db = \Typecho\Db::get();
+                $row = $db->fetchRow(
+                    $db->select('cid', 'title', 'created', 'type', 'status', 'password')
+                        ->from('table.contents')
+                        ->where('cid = ?', $cid)
+                        ->limit(1)
+                );
+            } catch (\Throwable $e) {
+                $row = null;
+            }
+
+            if (
+                !$row
+                || (string)$row['status'] !== 'publish'
+                || !in_array((string)$row['type'], ['post', 'page'], true)
+                || !empty($row['password'])
+            ) {
+                http_response_code(404);
+                header('Content-Type: text/plain; charset=utf-8');
+                echo 'Not Found';
+                exit;
+            }
+
+            $data = [
+                'title'    => (string)$row['title'],
+                'site'     => $siteTitle,
+                'subtitle' => '',
+                'meta'     => date('Y-m-d', (int)$row['created']),
+                'domain'   => $domain,
+            ];
+        } else {
+            http_response_code(400);
+            header('Content-Type: text/plain; charset=utf-8');
+            echo 'Bad Request';
+            exit;
+        }
+
+        $palette = tt5_get_og_palette($options);
+        $forceSvg = isset($_GET['format']) && strtolower((string)$_GET['format']) === 'svg';
+        $fontPath = $forceSvg ? '' : tt5_find_og_font();
+        $mode = $fontPath !== '' ? 'png' : 'svg';
+
+        $etag = '"' . md5(json_encode([$data, $palette, $mode, $fontPath])) . '"';
+        header('X-Content-Type-Options: nosniff');
+        header('Cache-Control: public, max-age=86400');
+        header('ETag: ' . $etag);
+
+        if (isset($_SERVER['HTTP_IF_NONE_MATCH']) && trim((string)$_SERVER['HTTP_IF_NONE_MATCH']) === $etag) {
+            http_response_code(304);
+            exit;
+        }
+
+        if ($fontPath !== '') {
+            $png = tt5_render_og_png($data, $palette, $fontPath);
+            if ($png !== null) {
+                header('Content-Type: image/png');
+                echo $png;
+                exit;
+            }
+        }
+
+        header('Content-Type: image/svg+xml; charset=utf-8');
+        header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'");
+        echo tt5_render_og_svg($data, $palette);
+        exit;
+    }
+}
+
 if (!function_exists('tt5_render_seo_meta')) {
     /**
      * Output Open Graph, Twitter Card, fallback canonical, and JSON-LD metadata.
@@ -795,11 +1286,22 @@ if (!function_exists('tt5_render_seo_meta')) {
         }
 
         $image = '';
+        $isAutoOgImage = false;
         if ($isSingle) {
             $image = tt5_get_cover($archive, $options);
         }
         if ($image === '') {
             $image = tt5_safe_url($options->defaultOgImage ?? '');
+        }
+        $enableAutoOg = !isset($options->enableAutoOgImage) || (string)$options->enableAutoOgImage !== '0';
+        if ($image === '' && $enableAutoOg && !($isSingle && $archive->hidden)) {
+            if ($isSingle && (int)$archive->cid > 0) {
+                $image = tt5_build_og_url((string)(int)$archive->cid, $options);
+                $isAutoOgImage = true;
+            } elseif ($isIndex) {
+                $image = tt5_build_og_url('home', $options);
+                $isAutoOgImage = true;
+            }
         }
         if ($image === '') {
             $image = tt5_safe_url($options->logoUrl ?? '');
@@ -828,6 +1330,10 @@ if (!function_exists('tt5_render_seo_meta')) {
         }
         if ($image !== '') {
             echo '<meta property="og:image" content="' . tt5_escape($image) . '">' . "\n";
+            if ($isAutoOgImage) {
+                echo '<meta property="og:image:width" content="1200">' . "\n";
+                echo '<meta property="og:image:height" content="630">' . "\n";
+            }
         }
 
         $author = $archive->author;
