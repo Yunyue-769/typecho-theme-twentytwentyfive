@@ -1083,6 +1083,10 @@ p {
   text-decoration: none;
 }
 
+.tt5-reading-stats {
+  white-space: nowrap;
+}
+
 /* Article Body Typography */
 .tt5-entry-content {
   font-size: var(--tt5-body-size);

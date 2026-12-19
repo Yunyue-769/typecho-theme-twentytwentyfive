@@ -1541,6 +1541,46 @@ if (!function_exists('tt5_render_content')) {
     }
 }
 
+if (!function_exists('tt5_get_reading_stats')) {
+    /**
+     * Estimate bilingual (CJK + Latin) word count and reading duration in minutes.
+     * Returns zeros for password-protected entries.
+     *
+     * @param \Widget\Archive $archive
+     * @return array{words: int, minutes: int}
+     */
+    function tt5_get_reading_stats($archive): array
+    {
+        if ($archive->hidden) {
+            return ['words' => 0, 'minutes' => 0];
+        }
+
+        $html = (string)$archive->content;
+        if ($html === '') {
+            return ['words' => 0, 'minutes' => 0];
+        }
+
+        $cleaned = (string)preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', ' ', $html);
+        $text = html_entity_decode(strip_tags($cleaned), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+
+        $cjkPattern = '/[\x{4E00}-\x{9FFF}\x{3400}-\x{4DBF}\x{F900}-\x{FAFF}\x{3040}-\x{30FF}\x{AC00}-\x{D7AF}]/u';
+        $cjkCount = (int)preg_match_all($cjkPattern, $text);
+        $latinText = (string)preg_replace($cjkPattern, ' ', $text);
+        $latinCount = (int)preg_match_all('/[A-Za-z0-9]+(?:[\'’_-][A-Za-z0-9]+)*/u', $latinText);
+
+        $words = $cjkCount + $latinCount;
+        if ($words <= 0) {
+            return ['words' => 0, 'minutes' => 0];
+        }
+
+        $minutes = max(1, (int)ceil(($cjkCount / 350) + ($latinCount / 200)));
+        return [
+            'words'   => $words,
+            'minutes' => $minutes,
+        ];
+    }
+}
+
 if (!function_exists('tt5_comment_author_map')) {
     /**
      * Store or look up comment author name by comment coid for @reply badges.

@@ -5,6 +5,7 @@ $cover = tt5_get_cover($this, $this->options);
 $postFormat = $this->hidden ? 'standard' : tt5_get_post_format($this);
 $formatLabel = tt5_get_post_format_label($postFormat);
 $formatLink = ($postFormat === 'link') ? tt5_get_format_link($this) : '';
+$readingStats = tt5_get_reading_stats($this);
 ?>
 
 <article class="tt5-constrained tt5-single-article" itemscope itemtype="http://schema.org/BlogPosting">
@@ -29,6 +30,10 @@ $formatLink = ($postFormat === 'link') ? tt5_get_format_link($this) : '';
         <?php endif; ?>
         <span aria-hidden="true">&middot;</span>
         <time datetime="<?php $this->date('c'); ?>" itemprop="datePublished"><?php $this->date(); ?></time>
+        <?php if ($readingStats['words'] > 0): ?>
+            <span aria-hidden="true">&middot;</span>
+            <span class="tt5-reading-stats"><?php echo tt5_escape(sprintf(_t('约 %s 字 · %d 分钟读完'), number_format($readingStats['words']), $readingStats['minutes'])); ?></span>
+        <?php endif; ?>
     </div>
 
     <?php if ($formatLink !== ''): ?>
