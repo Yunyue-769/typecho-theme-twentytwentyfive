@@ -124,7 +124,8 @@ body.tt5-style-evening {
 }
 
 @media (prefers-color-scheme: dark) {
-  body.tt5-style-default.tt5-auto-dark {
+  html:not([data-tt5-scheme="light"]) body.tt5-style-default.tt5-auto-dark {
+    color-scheme: dark;
     --wp--preset--color--base: #1B1B1B;
     --wp--preset--color--contrast: #F0F0F0;
     --wp--preset--color--accent-1: #786D0A;
@@ -137,6 +138,55 @@ body.tt5-style-evening {
     --tt5-heading-color: var(--wp--preset--color--contrast);
     --tt5-btn-padding: 0.6rem 1.6rem;
   }
+}
+
+html[data-tt5-scheme="dark"] {
+  color-scheme: dark;
+}
+
+html[data-tt5-scheme="dark"] body.tt5-style-default,
+html[data-tt5-scheme="dark"] body.tt5-style-noon,
+html[data-tt5-scheme="dark"] body.tt5-style-dusk,
+html[data-tt5-scheme="dark"] body.tt5-style-afternoon,
+html[data-tt5-scheme="dark"] body.tt5-style-morning {
+  --wp--preset--color--base: #1B1B1B;
+  --wp--preset--color--contrast: #F0F0F0;
+  --wp--preset--color--accent-1: #786D0A;
+  --wp--preset--color--accent-2: #442369;
+  --wp--preset--color--accent-3: #D1D0EA;
+  --wp--preset--color--accent-4: #CBCBCB;
+  --wp--preset--color--accent-5: #353535;
+  --wp--preset--color--accent-6: rgba(255, 255, 255, 0.2);
+  --tt5-body-text: var(--wp--preset--color--accent-4);
+  --tt5-heading-color: var(--wp--preset--color--contrast);
+  --tt5-code-bg: var(--wp--preset--color--accent-5);
+  --tt5-code-text: var(--wp--preset--color--contrast);
+  --tt5-format-link-bg: var(--wp--preset--color--accent-1);
+  --tt5-format-link-text: var(--wp--preset--color--contrast);
+}
+
+html[data-tt5-scheme="light"] {
+  color-scheme: light;
+}
+
+html[data-tt5-scheme="light"] body.tt5-style-evening,
+html[data-tt5-scheme="light"] body.tt5-style-twilight,
+html[data-tt5-scheme="light"] body.tt5-style-sunrise,
+html[data-tt5-scheme="light"] body.tt5-style-midnight {
+  --wp--preset--color--base: #FFFFFF;
+  --wp--preset--color--contrast: #111111;
+  --wp--preset--color--accent-1: #FFEE58;
+  --wp--preset--color--accent-2: #F6CFF4;
+  --wp--preset--color--accent-3: #503AA8;
+  --wp--preset--color--accent-4: #686868;
+  --wp--preset--color--accent-5: #FBFAF3;
+  --wp--preset--color--accent-6: rgba(17, 17, 17, 0.2);
+  --tt5-body-text: var(--wp--preset--color--contrast);
+  --tt5-heading-color: var(--wp--preset--color--contrast);
+  --tt5-code-bg: var(--wp--preset--color--accent-5);
+  --tt5-code-text: var(--wp--preset--color--contrast);
+  --tt5-format-link-bg: var(--wp--preset--color--accent-1);
+  --tt5-format-link-text: var(--wp--preset--color--contrast);
 }
 
 body.tt5-style-noon {
@@ -549,6 +599,55 @@ p {
   background-color: color-mix(in srgb, var(--wp--preset--color--contrast) 9%, transparent);
 }
 
+.tt5-theme-toggle__sun {
+  display: none;
+}
+
+.tt5-theme-toggle__moon {
+  display: block;
+}
+
+body.tt5-style-evening .tt5-theme-toggle__sun,
+body.tt5-style-twilight .tt5-theme-toggle__sun,
+body.tt5-style-sunrise .tt5-theme-toggle__sun,
+body.tt5-style-midnight .tt5-theme-toggle__sun,
+html[data-tt5-scheme="dark"] body .tt5-theme-toggle__sun {
+  display: block;
+}
+
+body.tt5-style-evening .tt5-theme-toggle__moon,
+body.tt5-style-twilight .tt5-theme-toggle__moon,
+body.tt5-style-sunrise .tt5-theme-toggle__moon,
+body.tt5-style-midnight .tt5-theme-toggle__moon,
+html[data-tt5-scheme="dark"] body .tt5-theme-toggle__moon {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-tt5-scheme="light"]) body.tt5-style-default.tt5-auto-dark .tt5-theme-toggle__sun {
+    display: block;
+  }
+
+  html:not([data-tt5-scheme="light"]) body.tt5-style-default.tt5-auto-dark .tt5-theme-toggle__moon {
+    display: none;
+  }
+}
+
+html[data-tt5-scheme="light"] body .tt5-theme-toggle__sun {
+  display: none;
+}
+
+html[data-tt5-scheme="light"] body .tt5-theme-toggle__moon {
+  display: block;
+}
+
+html.tt5-theme-switching body,
+html.tt5-theme-switching .tt5-mobile-drawer,
+html.tt5-theme-switching .tt5-format-card,
+html.tt5-theme-switching .tt5-search-form__input {
+  transition: background-color 0.22s ease, color 0.22s ease, border-color 0.22s ease;
+}
+
 .tt5-menu-toggle {
   display: none;
 }
@@ -683,6 +782,10 @@ p {
 }
 
 @media (max-width: 767px) {
+  .tt5-header__controls {
+    gap: 0.35rem;
+  }
+
   .tt5-nav {
     display: none;
   }
@@ -1968,6 +2071,10 @@ body.tt5-smooth-nav .tt5-footer {
     animation: none !important;
   }
 
+  html.tt5-theme-switching body,
+  html.tt5-theme-switching .tt5-mobile-drawer,
+  html.tt5-theme-switching .tt5-format-card,
+  html.tt5-theme-switching .tt5-search-form__input,
   .tt5-header-search,
   .tt5-header-search .tt5-search-form,
   .tt5-mobile-drawer,

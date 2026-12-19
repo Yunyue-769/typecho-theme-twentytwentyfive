@@ -5,6 +5,77 @@
 (function () {
   'use strict';
 
+  function initThemeToggle() {
+    var btn = document.querySelector('[data-tt5-theme-toggle]');
+    if (!btn) return;
+
+    var STORAGE_KEY = 'tt5-color-scheme';
+    var root = document.documentElement;
+    var body = document.body;
+    var darkVariations = ['evening', 'twilight', 'sunrise', 'midnight'];
+    var switchTimer = null;
+    var mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
+    function isBaseDark() {
+      for (var i = 0; i < darkVariations.length; i++) {
+        if (body.classList.contains('tt5-style-' + darkVariations[i])) {
+          return true;
+        }
+      }
+      if (body.classList.contains('tt5-style-default') && body.classList.contains('tt5-auto-dark')) {
+        return Boolean(mq && mq.matches);
+      }
+      return false;
+    }
+
+    function getEffectiveScheme() {
+      var stored = root.getAttribute('data-tt5-scheme');
+      if (stored === 'dark' || stored === 'light') {
+        return stored;
+      }
+      return isBaseDark() ? 'dark' : 'light';
+    }
+
+    function syncButtonLabel() {
+      var current = getEffectiveScheme();
+      var nextLabel = current === 'dark' ? '切换为浅色模式' : '切换为深色模式';
+      btn.setAttribute('aria-label', nextLabel);
+      btn.setAttribute('title', nextLabel);
+      btn.setAttribute('aria-pressed', current === 'dark' ? 'true' : 'false');
+    }
+
+    btn.addEventListener('click', function () {
+      var next = getEffectiveScheme() === 'dark' ? 'light' : 'dark';
+      clearTimeout(switchTimer);
+      root.classList.add('tt5-theme-switching');
+      root.setAttribute('data-tt5-scheme', next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch (e) {
+        // Ignore storage errors in restricted browsing modes
+      }
+      syncButtonLabel();
+      switchTimer = setTimeout(function () {
+        root.classList.remove('tt5-theme-switching');
+      }, 260);
+    });
+
+    if (mq) {
+      var onMediaChange = function () {
+        if (!root.getAttribute('data-tt5-scheme')) {
+          syncButtonLabel();
+        }
+      };
+      if (typeof mq.addEventListener === 'function') {
+        mq.addEventListener('change', onMediaChange);
+      } else if (typeof mq.addListener === 'function') {
+        mq.addListener(onMediaChange);
+      }
+    }
+
+    syncButtonLabel();
+  }
+
   function initMobileNav() {
     var openBtn = document.querySelector('[data-tt5-nav-open]');
     var closeBtn = document.querySelector('[data-tt5-nav-close]');
@@ -569,6 +640,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', function () {
+    initThemeToggle();
     initMobileNav();
     initHeaderSearch();
     initLazyImages();

@@ -28,6 +28,7 @@ while ($tt5Pages->next()) {
             'author'   => _t('%s 发布的文章'),
             'date'     => _t('%s 的归档')
         ], '', ' - '); ?><?php $this->options->title(); ?></title>
+    <script>(function(){try{var s=localStorage.getItem('tt5-color-scheme');if(s==='dark'||s==='light'){document.documentElement.setAttribute('data-tt5-scheme',s);}}catch(e){}})();</script>
     <link rel="stylesheet" href="<?php $this->options->themeUrl('style.css'); ?>">
     <?php if ($enableSeoMeta): ?>
         <?php $this->header('social=0'); ?>
@@ -95,6 +96,26 @@ while ($tt5Pages->next()) {
                         <?php endforeach; ?>
                     </ul>
                 </nav>
+
+                <button type="button"
+                        class="tt5-icon-btn tt5-theme-toggle"
+                        data-tt5-theme-toggle
+                        aria-label="<?php _e('切换深色/浅色模式'); ?>">
+                    <svg class="tt5-theme-toggle__moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg class="tt5-theme-toggle__sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <line x1="12" y1="2" x2="12" y2="4"></line>
+                        <line x1="12" y1="20" x2="12" y2="22"></line>
+                        <line x1="4.93" y1="4.93" x2="6.34" y2="6.34"></line>
+                        <line x1="17.66" y1="17.66" x2="19.07" y2="19.07"></line>
+                        <line x1="2" y1="12" x2="4" y2="12"></line>
+                        <line x1="20" y1="12" x2="22" y2="12"></line>
+                        <line x1="4.93" y1="19.07" x2="6.34" y2="17.66"></line>
+                        <line x1="17.66" y1="6.34" x2="19.07" y2="4.93"></line>
+                    </svg>
+                </button>
 
                 <?php if ($showHeaderSearch): ?>
                     <button type="button"
