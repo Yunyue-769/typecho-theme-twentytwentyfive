@@ -639,11 +639,114 @@
     }
   }
 
+  function initCodeBlocks() {
+    var blocks = document.querySelectorAll('.tt5-entry-content pre');
+    if (!blocks.length) return;
+
+    var langRe = /(?:^|\s)(?:language|lang)-([a-z0-9+#._-]+)/i;
+
+    function detectLang(pre, code) {
+      var cls = (code ? code.className : '') + ' ' + (pre.className || '');
+      var match = cls.match(langRe);
+      if (!match) return '';
+      var raw = match[1].toLowerCase();
+      if (raw === 'none' || raw === 'plain' || raw === 'plaintext' || raw === 'text') {
+        return 'text';
+      }
+      return raw;
+    }
+
+    function fallbackCopy(text) {
+      var textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.top = '-9999px';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      var ok = false;
+      try {
+        ok = document.execCommand('copy');
+      } catch (e) {
+        ok = false;
+      }
+      document.body.removeChild(textarea);
+      return ok;
+    }
+
+    function copyText(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function' && window.isSecureContext) {
+        return navigator.clipboard.writeText(text).then(function () {
+          return true;
+        }).catch(function () {
+          return fallbackCopy(text);
+        });
+      }
+      return Promise.resolve(fallbackCopy(text));
+    }
+
+    for (var i = 0; i < blocks.length; i++) {
+      var pre = blocks[i];
+      if (pre.parentElement && pre.parentElement.classList.contains('tt5-code-block')) {
+        continue;
+      }
+
+      var code = pre.querySelector('code');
+      var lang = detectLang(pre, code);
+
+      var wrap = document.createElement('div');
+      wrap.className = 'tt5-code-block';
+
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = lang ? 'tt5-code-copy' : 'tt5-code-copy tt5-code-copy--float';
+      btn.textContent = '复制';
+      btn.setAttribute('aria-label', '复制代码');
+
+      pre.parentNode.insertBefore(wrap, pre);
+
+      if (lang) {
+        var bar = document.createElement('div');
+        bar.className = 'tt5-code-block__bar';
+
+        var label = document.createElement('span');
+        label.className = 'tt5-code-block__lang';
+        label.textContent = lang;
+
+        bar.appendChild(label);
+        bar.appendChild(btn);
+        wrap.appendChild(bar);
+      } else {
+        wrap.appendChild(btn);
+      }
+
+      wrap.appendChild(pre);
+
+      (function (copyBtn, targetPre, targetCode) {
+        var resetTimer = null;
+        copyBtn.addEventListener('click', function () {
+          var text = targetCode ? targetCode.textContent : targetPre.textContent;
+          clearTimeout(resetTimer);
+          copyText(text).then(function (ok) {
+            copyBtn.textContent = ok ? '已复制' : '复制失败';
+            copyBtn.classList.toggle('is-copied', ok);
+            resetTimer = setTimeout(function () {
+              copyBtn.textContent = '复制';
+              copyBtn.classList.remove('is-copied');
+            }, 1800);
+          });
+        });
+      })(btn, pre, code);
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     initThemeToggle();
     initMobileNav();
     initHeaderSearch();
     initLazyImages();
+    initCodeBlocks();
     wrapArticleTables();
     initComments();
     initLinkPrefetch();

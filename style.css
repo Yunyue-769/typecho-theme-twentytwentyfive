@@ -1275,6 +1275,92 @@ html.tt5-theme-switching .tt5-search-form__input {
   border-radius: 0;
 }
 
+.tt5-code-block {
+  position: relative;
+  margin: var(--wp--style--block-gap) 0;
+  background-color: var(--tt5-code-bg);
+  color: var(--tt5-code-text);
+  border-radius: 0;
+}
+
+.tt5-code-block > pre {
+  margin: 0;
+  background: transparent;
+}
+
+.tt5-code-block__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.45rem 0.75rem 0.45rem var(--wp--preset--spacing--40);
+  border-bottom: 1px solid var(--wp--preset--color--accent-6);
+}
+
+.tt5-code-block__lang {
+  font-family: var(--wp--preset--font-family--fira-code);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--wp--preset--color--accent-4);
+  user-select: none;
+}
+
+.tt5-code-copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--wp--preset--color--accent-6);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--tt5-code-bg) 88%, transparent);
+  backdrop-filter: blur(4px);
+  color: var(--tt5-code-text);
+  font-family: var(--wp--preset--font-family--manrope);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.4;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.16s ease, background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.tt5-code-copy--float {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  z-index: 1;
+}
+
+.tt5-code-copy:hover {
+  border-color: currentColor;
+  background-color: color-mix(in srgb, var(--wp--preset--color--contrast) 8%, var(--tt5-code-bg));
+}
+
+.tt5-code-copy.is-copied {
+  border-color: currentColor;
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .tt5-code-copy {
+    opacity: 0;
+  }
+
+  .tt5-code-block:hover .tt5-code-copy,
+  .tt5-code-block:focus-within .tt5-code-copy,
+  .tt5-code-copy.is-copied {
+    opacity: 1;
+  }
+}
+
+@media (hover: none), (max-width: 767px) {
+  .tt5-code-copy {
+    opacity: 0.88;
+  }
+}
+
 .tt5-entry-content hr {
   border: 0;
   border-bottom: 1px solid var(--wp--preset--color--accent-6);
@@ -2075,6 +2161,7 @@ body.tt5-smooth-nav .tt5-footer {
   html.tt5-theme-switching .tt5-mobile-drawer,
   html.tt5-theme-switching .tt5-format-card,
   html.tt5-theme-switching .tt5-search-form__input,
+  .tt5-code-copy,
   .tt5-header-search,
   .tt5-header-search .tt5-search-form,
   .tt5-mobile-drawer,
