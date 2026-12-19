@@ -29,7 +29,7 @@ while ($tt5Pages->next()) {
             'date'     => _t('%s 的归档')
         ], '', ' - '); ?><?php $this->options->title(); ?></title>
     <script>(function(){try{var s=localStorage.getItem('tt5-color-scheme');if(s==='dark'||s==='light'){document.documentElement.setAttribute('data-tt5-scheme',s);}}catch(e){}})();</script>
-    <link rel="stylesheet" href="<?php $this->options->themeUrl('style.css'); ?>">
+    <link rel="stylesheet" href="<?php echo tt5_escape(tt5_asset_url('style.css', $this->options)); ?>">
     <?php if ($enableSeoMeta): ?>
         <?php $this->header('social=0'); ?>
         <?php tt5_render_seo_meta($this, $this->options); ?>

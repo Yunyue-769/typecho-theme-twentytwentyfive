@@ -88,7 +88,7 @@ $icpCode = trim((string)($this->options->icpCode ?? ''));
     </footer>
 </div><!-- .tt5-site-shell -->
 
-<script src="<?php $this->options->themeUrl('assets/js/main.js'); ?>"></script>
+<script src="<?php echo tt5_escape(tt5_asset_url('assets/js/main.js', $this->options)); ?>"></script>
 <?php $this->footer(); ?>
 </body>
 </html>

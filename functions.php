@@ -358,6 +358,35 @@ if (!function_exists('tt5_get_options')) {
     }
 }
 
+if (!function_exists('tt5_asset_url')) {
+    /**
+     * Build a theme asset URL with an automatic filemtime cache-busting query parameter.
+     *
+     * @param string $relativePath
+     * @param object|null $options
+     * @return string
+     */
+    function tt5_asset_url(string $relativePath, $options = null): string
+    {
+        $options = tt5_get_options($options);
+        $cleanRel = ltrim($relativePath, '/');
+        ob_start();
+        $options->themeUrl($cleanRel);
+        $url = trim((string)ob_get_clean());
+
+        $filePath = __DIR__ . '/' . str_replace('/', DIRECTORY_SEPARATOR, $cleanRel);
+        if (@is_file($filePath)) {
+            $mtime = @filemtime($filePath);
+            if (is_int($mtime) && $mtime > 0) {
+                $sep = strpos($url, '?') !== false ? '&' : '?';
+                $url .= $sep . 'v=' . $mtime;
+            }
+        }
+
+        return $url;
+    }
+}
+
 if (!function_exists('tt5_get_style_variation')) {
     /**
      * Return a validated Twenty Twenty-Five style variation slug.
